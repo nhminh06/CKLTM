@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    app:cardBackgroundColor="@color/surface_white"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="2dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvQuestionIndex"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Câu 1"
+                android:textColor="@color/primary_purple"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRemoveQuestion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="4dp"
+                android:text="Xóa câu"
+                android:textColor="@color/status_error"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/etQContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nội dung câu hỏi" />
+
+        <EditText
+            android:id="@+id/etOptA"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án A" />
+
+        <EditText
+            android:id="@+id/etOptB"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án B" />
+
+        <EditText
+            android:id="@+id/etOptC"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án C" />
+
+        <EditText
+            android:id="@+id/etOptD"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án D" />
+
+        <RadioGroup
+            android:id="@+id/rgCorrect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <RadioButton android:id="@+id/rbA" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="A" />
+            <RadioButton android:id="@+id/rbB" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="B" />
+            <RadioButton android:id="@+id/rbC" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="C" />
+            <RadioButton android:id="@+id/rbD" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="D" />
+        </RadioGroup>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

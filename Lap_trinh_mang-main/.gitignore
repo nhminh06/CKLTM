@@ -1,0 +1,29 @@
+# Maven / Java build outputs
+target/
+*.class
+*.jar
+*.war
+
+# Gradle / Android build outputs
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS / Logs
+.DS_Store
+Thumbs.db
+*.log
+
