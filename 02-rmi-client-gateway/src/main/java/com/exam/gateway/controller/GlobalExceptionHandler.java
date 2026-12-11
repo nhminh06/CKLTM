@@ -24,6 +24,11 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", message));
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> handleStatus(org.springframework.web.server.ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("error", "Bạn không có quyền thực hiện thao tác này."));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(Exception ex) {
         String message = extractCleanMessage(ex);

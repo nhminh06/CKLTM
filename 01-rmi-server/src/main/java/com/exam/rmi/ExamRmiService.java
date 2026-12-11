@@ -23,7 +23,9 @@ public interface ExamRmiService extends Remote {
 
     boolean deleteQuiz(int quizId, int teacherId) throws RemoteException;
 
-    SessionDTO openExamSession(int quizId) throws RemoteException;
+    SessionDTO openExamSession(int quizId, int teacherId) throws RemoteException;
+
+    boolean canReadRoom(String roomPin, int userId, boolean teacher) throws RemoteException;
 
     SessionDTO startExamSession(String roomPin, boolean shuffleQuestions, boolean shuffleOptions, boolean showAnswers) throws RemoteException;
 
