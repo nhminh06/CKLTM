@@ -24,6 +24,9 @@ public final class DatabaseInitializer {
 
         try (Connection conn = DriverManager.getConnection(serverBaseUrl, dbUser, dbPassword)) {
             if (isSchemaFullyUpgraded(conn)) {
+                try (Statement stmt = conn.createStatement()) {
+                    applyColumnMigrations(stmt);
+                }
                 ensureSeedData(conn);
                 System.out.println("[DB-INIT] Cơ sở dữ liệu rmi_wayground_db đã sẵn sàng.");
                 return;
@@ -102,6 +105,13 @@ public final class DatabaseInitializer {
                 "ALTER TABLE rmi_wayground_db.exam_sessions ADD COLUMN shuffle_questions BOOLEAN DEFAULT FALSE",
                 "ALTER TABLE rmi_wayground_db.exam_sessions ADD COLUMN shuffle_options BOOLEAN DEFAULT FALSE",
                 "ALTER TABLE rmi_wayground_db.exam_sessions ADD COLUMN show_answers BOOLEAN DEFAULT TRUE",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN student_name VARCHAR(100) NOT NULL DEFAULT ''",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN score INT NOT NULL DEFAULT 0",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN total_questions INT NOT NULL DEFAULT 0",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN game_points INT NOT NULL DEFAULT 0",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN current_streak INT NOT NULL DEFAULT 0",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN max_streak INT NOT NULL DEFAULT 0",
+                "ALTER TABLE rmi_wayground_db.session_participants ADD COLUMN answered_count INT NOT NULL DEFAULT 0",
                 "ALTER TABLE rmi_wayground_db.submissions ADD COLUMN game_points INT NOT NULL DEFAULT 0",
                 "ALTER TABLE rmi_wayground_db.submissions ADD COLUMN max_streak INT NOT NULL DEFAULT 0"
         };
