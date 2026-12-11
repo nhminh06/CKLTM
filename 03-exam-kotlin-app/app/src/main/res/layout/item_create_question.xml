@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    app:cardBackgroundColor="@color/surface_white"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="2dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvQuestionIndex"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Câu 1"
+                android:textColor="@color/primary_purple"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etTimeSec"
+                android:layout_width="90dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:hint="Giây"
+                android:inputType="number"
+                android:text="30"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/etQContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nội dung câu hỏi" />
+
+        <EditText
+            android:id="@+id/etOptA"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án A" />
+
+        <EditText
+            android:id="@+id/etOptB"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án B" />
+
+        <EditText
+            android:id="@+id/etOptC"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án C" />
+
+        <EditText
+            android:id="@+id/etOptD"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Đáp án D" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Đáp án đúng (chọn nhiều nếu là Multiple Select):"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox android:id="@+id/cbA" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="A" />
+            <CheckBox android:id="@+id/cbB" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="B" />
+            <CheckBox android:id="@+id/cbC" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="C" />
+            <CheckBox android:id="@+id/cbD" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="D" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/etExplanation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Giải thích đáp án (tùy chọn)"
+            android:textSize="13sp" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
