@@ -24,6 +24,7 @@ public final class DatabaseInitializer {
 
         try (Connection conn = DriverManager.getConnection(serverBaseUrl, dbUser, dbPassword)) {
             if (isSchemaFullyUpgraded(conn)) {
+                ensureSeedData(conn);
                 System.out.println("[DB-INIT] Cơ sở dữ liệu rmi_wayground_db đã sẵn sàng.");
                 return;
             }
@@ -68,6 +69,26 @@ public final class DatabaseInitializer {
             return true;
         } catch (SQLException ignored) {
             return false;
+        }
+    }
+
+    private static void ensureSeedData(Connection conn) throws SQLException, IOException {
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM rmi_wayground_db.users")) {
+            if (rs.next() && rs.getInt(1) > 0) {
+                return;
+            }
+        }
+        System.out.println("[DB-INIT] Bảng users đang trống, đang nạp lại dữ liệu mẫu...");
+        String[] statements = loadSchemaSql().split(";");
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("USE rmi_wayground_db");
+            for (String raw : statements) {
+                String sql = raw.trim();
+                if (sql.toUpperCase().startsWith("INSERT")) {
+                    stmt.execute(sql);
+                }
+            }
         }
     }
 

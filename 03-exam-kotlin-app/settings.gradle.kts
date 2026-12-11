@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WaygroundRmiExam"
+rootProject.name = "NodeQuiz"
 include(":app")

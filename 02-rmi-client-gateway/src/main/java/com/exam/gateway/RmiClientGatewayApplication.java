@@ -22,7 +22,7 @@ public class RmiClientGatewayApplication {
         return args -> {
             String lanIp = NetworkUtils.getLocalLanIpAddress();
             System.out.println("====================================================================");
-            System.out.println("  WAYGROUND RMI CLIENT GATEWAY - DA SAN SANG");
+            System.out.println("  NODEQUIZ RMI CLIENT GATEWAY - DA SAN SANG");
             System.out.println("====================================================================");
             System.out.println("  REST API (Local)      : http://localhost:" + serverPort + "/api");
             System.out.println("  REST API (LAN)        : http://" + lanIp + ":" + serverPort + "/api");

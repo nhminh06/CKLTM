@@ -19,15 +19,32 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RemoteException.class)
     public ResponseEntity<Map<String, String>> handleRemoteException(RemoteException ex) {
-        String message = ex.getMessage() != null ? ex.getMessage() : "Lỗi kết nối RMI Server";
+        String message = extractCleanMessage(ex);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", message));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(Exception ex) {
-        String message = ex.getMessage() != null ? ex.getMessage() : "Lỗi hệ thống nội bộ";
+        String message = extractCleanMessage(ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("error", message));
+    }
+
+    private String extractCleanMessage(Throwable ex) {
+        Throwable curr = ex;
+        while (curr.getCause() != null && curr.getCause() != curr) {
+            curr = curr.getCause();
+        }
+        String msg = curr.getMessage();
+        if (msg == null || msg.isBlank()) {
+            return "Lỗi xử lý từ máy chủ";
+        }
+        // Strip Java RMI wrapper prefix if present
+        int marker = msg.lastIndexOf("RemoteException:");
+        if (marker >= 0) {
+            msg = msg.substring(marker + "RemoteException:".length()).trim();
+        }
+        return msg;
     }
 }

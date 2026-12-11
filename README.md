@@ -1,4 +1,4 @@
-# Hệ Thống Thi Trắc Nghiệm Trực Tuyến Phân Tán phong cách Wayground
+# NodeQuiz — Hệ Thống Thi Trắc Nghiệm Trực Tuyến Phân Tán
 
 Kiến trúc gồm 3 module độc lập:
 - `01-rmi-server/`: **Java 17 (Maven) + MySQL JDBC** – Chạy trên **Máy 1 (RMI Server)**: lưu trữ tài khoản, bộ đề, phiên thi, chấm điểm đồng bộ theo phòng và lưu kết quả vào MySQL.

@@ -16,7 +16,7 @@
     <packaging>jar</packaging>
 
     <name>02-rmi-client-gateway</name>
-    <description>Wayground-style Distributed Quiz System - Spring Boot RMI Client Gateway</description>
+    <description>NodeQuiz Distributed Quiz System - Spring Boot RMI Client Gateway</description>
 
     <properties>
         <java.version>17</java.version>

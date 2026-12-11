@@ -34,8 +34,12 @@ class StudentHomeActivity : AppCompatActivity() {
         val raw = result.contents ?: return@registerForActivityResult
         try {
             val payload = Gson().fromJson(raw, QrSessionPayload::class.java)
-            if (payload != null && payload.serverUrl.isNotBlank() && payload.roomPin.isNotBlank()) {
-                RetrofitClient.updateServerUrl(this, payload.serverUrl)
+            if (payload != null && payload.roomPin.isNotBlank()) {
+                val url = payload.serverUrl
+                val isLoopback = url.contains("127.0.0.1") || url.contains("localhost") || url.contains("10.0.2.2")
+                if (url.isNotBlank() && !isLoopback) {
+                    RetrofitClient.updateServerUrl(this, url)
+                }
                 binding.etRoomPin.setText(payload.roomPin)
                 joinRoom(payload.roomPin)
             } else {

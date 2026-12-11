@@ -40,7 +40,7 @@ public class ExamServerMain {
             registry.rebind(SERVICE_NAME, service);
 
             System.out.println("====================================================================");
-            System.out.println("  WAYGROUND RMI SERVER - DANG CHAY (READY)");
+            System.out.println("  NODEQUIZ RMI SERVER - DANG CHAY (READY)");
             System.out.println("====================================================================");
             System.out.println("  Server IP     : " + serverIp);
             System.out.println("  Registry Port : " + registryPort);
