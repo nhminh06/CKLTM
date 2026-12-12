@@ -112,7 +112,7 @@ public class GatewayRestController {
 
     @PostMapping("/sessions/open/{quizId}")
     public ResponseEntity<SessionDTO> openSession(@PathVariable int quizId) throws RemoteException {
-        return ResponseEntity.ok(rmiClient.execute(s -> s.openExamSession(quizId)));
+        return ResponseEntity.ok(rmiClient.execute(s -> s.openExamSession(quizId, 0)));
     }
 
     @PostMapping("/sessions/{roomPin}/start")

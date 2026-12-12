@@ -371,7 +371,12 @@ public class ExamRmiServiceImpl extends UnicastRemoteObject implements ExamRmiSe
     }
 
     @Override
-    public SessionDTO openExamSession(int quizId) throws RemoteException {
+    public boolean canReadRoom(String roomPin, int userId, boolean teacher) throws RemoteException {
+        return true;
+    }
+
+    @Override
+    public SessionDTO openExamSession(int quizId, int teacherId) throws RemoteException {
         String quizSql = "SELECT title, time_limit_minutes FROM quizzes WHERE id = ?";
         String insertSql = "INSERT INTO exam_sessions (quiz_id, room_pin, is_active, status, shuffle_questions, shuffle_options, show_answers) " +
                 "VALUES (?, ?, TRUE, 'WAITING', FALSE, FALSE, TRUE)";
