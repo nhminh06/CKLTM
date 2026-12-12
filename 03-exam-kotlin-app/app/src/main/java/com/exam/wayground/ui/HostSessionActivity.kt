@@ -29,12 +29,14 @@ class HostSessionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ROOM_PIN = "extra_room_pin"
         const val EXTRA_QUIZ_TITLE = "extra_quiz_title"
+        const val EXTRA_HISTORY_READ_ONLY = "extra_history_read_only"
     }
 
     private lateinit var binding: ActivityHostSessionBinding
     private lateinit var adapter: LeaderboardAdapter
     private var roomPin: String = ""
     private var currentStatus: String = "WAITING"
+    private var historyReadOnly: Boolean = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val pollRunnable = object : Runnable {
@@ -53,6 +55,7 @@ class HostSessionActivity : AppCompatActivity() {
 
         roomPin = intent.getStringExtra(EXTRA_ROOM_PIN).orEmpty()
         val quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE).orEmpty()
+        historyReadOnly = intent.getBooleanExtra(EXTRA_HISTORY_READ_ONLY, false)
 
         binding.btnBackHostSession.setOnClickListener { finish() }
         binding.tvHostQuizTitle.text = quizTitle
@@ -79,6 +82,14 @@ class HostSessionActivity : AppCompatActivity() {
             Toast.makeText(this, "Đã sao chép mã PIN", Toast.LENGTH_SHORT).show()
         }
         binding.btnExportExcel.setOnClickListener { exportResultsExcel() }
+
+        if (historyReadOnly) {
+            currentStatus = "FINISHED"
+            binding.cardLobbySettings.visibility = View.GONE
+            binding.btnCloseSession.visibility = View.GONE
+            binding.tvParticipantCount.text = "Lịch sử phòng thi • $roomPin"
+            loadAnalytics()
+        }
     }
 
     override fun onResume() {

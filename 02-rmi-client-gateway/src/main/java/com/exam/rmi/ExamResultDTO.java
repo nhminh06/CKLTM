@@ -12,6 +12,7 @@ public class ExamResultDTO implements Serializable {
     private String submittedAt;
     private int gamePoints;
     private int maxStreak;
+    private String roomPin;
 
     public ExamResultDTO() {
     }
@@ -22,6 +23,11 @@ public class ExamResultDTO implements Serializable {
 
     public ExamResultDTO(String studentName, int score, int totalQuestions, double gradeScale10,
                          String submittedAt, int gamePoints, int maxStreak) {
+        this(studentName, score, totalQuestions, gradeScale10, submittedAt, gamePoints, maxStreak, null);
+    }
+
+    public ExamResultDTO(String studentName, int score, int totalQuestions, double gradeScale10,
+                         String submittedAt, int gamePoints, int maxStreak, String roomPin) {
         this.studentName = studentName;
         this.score = score;
         this.totalQuestions = totalQuestions;
@@ -29,6 +35,7 @@ public class ExamResultDTO implements Serializable {
         this.submittedAt = submittedAt;
         this.gamePoints = gamePoints;
         this.maxStreak = maxStreak;
+        this.roomPin = roomPin;
     }
 
     public String getStudentName() { return studentName; }
@@ -51,4 +58,7 @@ public class ExamResultDTO implements Serializable {
 
     public int getMaxStreak() { return maxStreak; }
     public void setMaxStreak(int maxStreak) { this.maxStreak = maxStreak; }
+
+    public String getRoomPin() { return roomPin; }
+    public void setRoomPin(String roomPin) { this.roomPin = roomPin; }
 }

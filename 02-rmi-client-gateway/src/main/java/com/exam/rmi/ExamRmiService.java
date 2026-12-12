@@ -49,5 +49,7 @@ public interface ExamRmiService extends Remote {
 
     List<ExamResultDTO> getStudentHistory(int studentId) throws RemoteException;
 
+    List<TeacherSessionHistoryDTO> getTeacherSessionHistory(int teacherId) throws RemoteException;
+
     boolean ping() throws RemoteException;
 }

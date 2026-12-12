@@ -856,7 +856,8 @@ public class ExamRmiServiceImpl extends UnicastRemoteObject implements ExamRmiSe
     @Override
     public List<QuestionReviewDTO> getStudentReview(String roomPin, int studentId) throws RemoteException {
         String sql = "SELECT q.id, q.content, q.option_a, q.option_b, q.option_c, q.option_d, q.question_type, " +
-                "q.correct_index, q.correct_indices, q.explanation, r.selected_indices, r.is_correct " +
+                  "q.correct_index, q.correct_indices, q.explanation, r.selected_indices, r.is_correct, " +
+                  "(r.question_id IS NOT NULL) AS was_answered " +
                 "FROM questions q " +
                 "JOIN exam_sessions s ON q.quiz_id = s.quiz_id " +
                 "LEFT JOIN question_responses r ON r.question_id = q.id AND r.session_id = s.id AND r.student_id = ? " +
@@ -887,6 +888,7 @@ public class ExamRmiServiceImpl extends UnicastRemoteObject implements ExamRmiSe
                             selectedList,
                             correctList,
                             isCorrect,
+                              rs.getBoolean("was_answered"),
                             rs.getString("explanation")
                     ));
                 }
@@ -899,7 +901,7 @@ public class ExamRmiServiceImpl extends UnicastRemoteObject implements ExamRmiSe
 
     @Override
     public List<ExamResultDTO> getStudentHistory(int studentId) throws RemoteException {
-        String sql = "SELECT q.title, sub.score, sub.total_questions, sub.grade_scale_10, sub.submitted_at, sub.game_points, sub.max_streak " +
+        String sql = "SELECT q.title, s.room_pin, sub.score, sub.total_questions, sub.grade_scale_10, sub.submitted_at, sub.game_points, sub.max_streak " +
                 "FROM submissions sub " +
                 "JOIN exam_sessions s ON sub.session_id = s.id " +
                 "JOIN quizzes q ON s.quiz_id = q.id " +
@@ -921,13 +923,56 @@ public class ExamRmiServiceImpl extends UnicastRemoteObject implements ExamRmiSe
                             rs.getDouble("grade_scale_10"),
                             timeStr,
                             rs.getInt("game_points"),
-                            rs.getInt("max_streak")
+                            rs.getInt("max_streak"),
+                            rs.getString("room_pin")
                     ));
                 }
             }
             return history;
         } catch (SQLException e) {
             throw new RemoteException("Lỗi lấy lịch sử thi: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<TeacherSessionHistoryDTO> getTeacherSessionHistory(int teacherId) throws RemoteException {
+        String sql = "SELECT s.id, s.room_pin, q.title, " +
+                "CASE WHEN s.is_active = FALSE OR s.status = 'FINISHED' THEN 'FINISHED' ELSE s.status END AS status, " +
+                "s.created_at, " +
+                "COUNT(DISTINCT p.student_id) AS participant_count, " +
+                "COUNT(DISTINCT sub.student_id) AS completed_count " +
+                "FROM exam_sessions s " +
+                "JOIN quizzes q ON q.id = s.quiz_id " +
+                "LEFT JOIN session_participants p ON p.session_id = s.id " +
+                "LEFT JOIN submissions sub ON sub.session_id = s.id " +
+                  "WHERE q.teacher_id = ? AND (s.is_active = FALSE OR s.status = 'FINISHED') " +
+                "GROUP BY s.id, s.room_pin, q.title, s.status, s.is_active, s.created_at " +
+                "ORDER BY s.created_at DESC, s.id DESC";
+
+        List<TeacherSessionHistoryDTO> history = new ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, teacherId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp createdAt = rs.getTimestamp("created_at");
+                    String createdAtText = createdAt != null
+                            ? createdAt.toLocalDateTime().format(DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy"))
+                            : "";
+                    history.add(new TeacherSessionHistoryDTO(
+                            rs.getInt("id"),
+                            rs.getString("room_pin"),
+                            rs.getString("title"),
+                            rs.getString("status"),
+                            createdAtText,
+                            rs.getInt("participant_count"),
+                            rs.getInt("completed_count")
+                    ));
+                }
+            }
+            return history;
+        } catch (SQLException e) {
+            throw new RemoteException("Lỗi lấy lịch sử phòng thi: " + e.getMessage(), e);
         }
     }
 

@@ -196,6 +196,11 @@ public class GatewayRestController {
         return ResponseEntity.ok(rmiClient.execute(s -> s.getStudentHistory(studentId)));
     }
 
+    @GetMapping("/teachers/{teacherId}/sessions/history")
+    public ResponseEntity<List<TeacherSessionHistoryDTO>> getTeacherSessionHistory(@PathVariable int teacherId) throws RemoteException {
+        return ResponseEntity.ok(rmiClient.execute(s -> s.getTeacherSessionHistory(teacherId)));
+    }
+
     public record AuthRequest(String username, String password) {}
     public record RegisterRequest(String username, String password, String fullName, String role) {}
     public record CreateQuizRequest(int teacherId, String title, String description, int timeLimitMinutes, List<QuestionDTO> questions) {}

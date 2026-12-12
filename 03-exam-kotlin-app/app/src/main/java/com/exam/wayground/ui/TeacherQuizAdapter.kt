@@ -2,7 +2,9 @@ package com.exam.wayground.ui
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.PopupMenu
 import androidx.recyclerview.widget.RecyclerView
+import com.exam.wayground.R
 import com.exam.wayground.data.model.QuizDTO
 import com.exam.wayground.databinding.ItemTeacherQuizBinding
 
@@ -40,6 +42,32 @@ class TeacherQuizAdapter(
             binding.btnEditQuiz.setOnClickListener { onEditQuiz(quiz) }
             binding.btnDuplicateQuiz.setOnClickListener { onDuplicateQuiz(quiz) }
             binding.btnDeleteQuiz.setOnClickListener { onDeleteQuiz(quiz) }
+            binding.btnQuizMenu.setOnClickListener { anchor ->
+                PopupMenu(anchor.context, anchor).apply {
+                    menuInflater.inflate(R.menu.menu_teacher_quiz_actions, menu)
+                    setOnMenuItemClickListener { item ->
+                        when (item.itemId) {
+                            R.id.action_open_room -> {
+                                onOpenSession(quiz)
+                                true
+                            }
+                            R.id.action_edit_quiz -> {
+                                onEditQuiz(quiz)
+                                true
+                            }
+                            R.id.action_duplicate_quiz -> {
+                                onDuplicateQuiz(quiz)
+                                true
+                            }
+                            R.id.action_delete_quiz -> {
+                                onDeleteQuiz(quiz)
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                }.show()
+            }
         }
     }
 }

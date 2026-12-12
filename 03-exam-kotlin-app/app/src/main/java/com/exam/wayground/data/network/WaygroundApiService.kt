@@ -89,4 +89,7 @@ interface WaygroundApiService {
 
     @GET("api/students/{studentId}/history")
     fun getStudentHistory(@Path("studentId") studentId: Int): Call<List<ExamResultDTO>>
+
+    @GET("api/teachers/{teacherId}/sessions/history")
+    fun getTeacherSessionHistory(@Path("teacherId") teacherId: Int): Call<List<TeacherSessionHistoryDTO>>
 }

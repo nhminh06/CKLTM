@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary_purple">#6C2BD9</color>
-    <color name="primary_purple_dark">#5521B5</color>
-    <color name="primary_purple_soft">#EDE9FE</color>
+    <color name="primary_purple">#692BD5</color>
+    <color name="primary_purple_dark">#4F22B9</color>
+    <color name="primary_purple_soft">#EFE8FF</color>
 
     <color name="option_a_blue">#2563EB</color>
     <color name="option_b_teal">#0F766E</color>
     <color name="option_c_amber">#B45309</color>
     <color name="option_d_rose">#E11D48</color>
 
-    <color name="background_light">#F5F3FF</color>
+    <color name="background_light">#F5F0FF</color>
     <color name="surface_white">#FFFFFF</color>
     <color name="text_primary">#1E1B4B</color>
     <color name="text_secondary">#64748B</color>
-    <color name="border_light">#E2E8F0</color>
+    <color name="border_light">#E7DEFA</color>
     <color name="status_success">#15803D</color>
     <color name="status_error">#DC2626</color>
 </resources>

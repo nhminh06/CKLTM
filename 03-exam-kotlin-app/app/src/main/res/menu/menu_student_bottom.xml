@@ -3,9 +3,11 @@
     <item
         android:id="@+id/nav_join"
         android:icon="@drawable/ic_nav_join"
-        android:title="Tham gia thi" />
+        android:title="Tham gia thi"
+        android:checkable="true" />
     <item
         android:id="@+id/nav_history"
         android:icon="@drawable/ic_nav_history"
-        android:title="Lịch sử thi" />
+        android:title="Lịch sử thi"
+        android:checkable="true" />
 </menu>

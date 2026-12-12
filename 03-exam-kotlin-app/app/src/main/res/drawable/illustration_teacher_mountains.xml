@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="175dp"
+    android:viewportWidth="400"
+    android:viewportHeight="175">
+    <path android:fillColor="#7652D8" android:pathData="M0,105 L36,82 61,98 108,48 137,78 178,58 217,91 257,60 291,88 329,51 365,78 400,56 400,175 0,175Z" />
+    <path android:fillColor="#9676EA" android:pathData="M0,125 L39,102 72,119 112,83 151,112 195,77 230,107 275,82 309,112 350,79 400,107 400,175 0,175Z" />
+    <path android:fillColor="#C5AEFF" android:pathData="M0,142 Q42,126 79,138 Q113,145 145,127 Q179,109 213,131 Q249,151 282,128 Q322,101 356,130 Q380,146 400,133 L400,175 0,175Z" />
+    <path android:fillColor="#DED1FF" android:pathData="M0,153 Q28,137 49,151 Q64,132 84,145 Q104,147 109,163 L0,166Z" />
+    <path android:fillColor="#E7DCFF" android:pathData="M355,62 Q358,53 369,55 Q375,42 389,48 Q399,49 401,61 Q411,65 405,75 L360,75 Q350,72 355,62Z" />
+    <path android:fillColor="#E6DAFF" android:pathData="M6,125 Q10,116 21,119 Q28,107 40,112 Q49,111 54,122 Q65,123 65,133 L7,136Z" />
+    <path android:fillColor="#4D2DAB" android:pathData="M298,92 L298,62 305,62 305,92Z M316,92 L316,54 323,54 323,92Z M335,92 L335,65 342,65 342,92Z M292,60 L312,51 329,59 329,63 292,63Z M311,51 L323,39 343,49 346,54 311,54Z M328,62 L347,56 357,62 357,66 328,66Z" />
+    <path android:fillColor="#4D2DAB" android:pathData="M289,96 L311,85 330,96 348,85 365,96 365,101 289,101Z M302,73 L318,67 333,73 333,77 302,77Z M317,60 L329,54 341,60 341,64 317,64Z" />
+    <path android:fillColor="#C9B6FF" android:pathData="M304,71 L308,71 308,76 304,76Z M320,59 L324,59 324,64 320,64Z M340,91 L344,91 344,96 340,96Z M354,90 L358,90 358,95 354,95Z" />
+    <path android:fillColor="#F3EBFF" android:pathData="M229,44 Q233,40 237,44 Q233,46 229,44Z M235,42 Q241,34 248,40 Q243,43 235,42Z M242,40 Q250,34 256,40 Q250,42 242,40Z M248,39 Q258,33 264,39 Q256,41 248,39Z M266,34 Q270,30 274,34 Q270,36 266,34Z M272,32 Q279,26 285,32 Q279,34 272,32Z M278,31 Q287,26 292,31 Q285,33 278,31Z" />
+</vector>

@@ -79,6 +79,10 @@ class TeacherDashboardActivity : AppCompatActivity() {
             finish()
         }
 
+        binding.btnTeacherHistory.setOnClickListener {
+            startActivity(Intent(this, TeacherSessionHistoryActivity::class.java))
+        }
+
         binding.btnCreateManual.setOnClickListener {
             startActivity(Intent(this, CreateQuizActivity::class.java))
         }
@@ -104,6 +108,9 @@ class TeacherDashboardActivity : AppCompatActivity() {
             }
             override fun afterTextChanged(s: Editable?) {}
         })
+        binding.tilSearchQuiz.setEndIconOnClickListener {
+            binding.etSearchQuiz.text?.clear()
+        }
 
         binding.swipeRefresh.setOnRefreshListener { loadQuizzes() }
     }

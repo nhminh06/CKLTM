@@ -116,6 +116,10 @@ class ReviewAnswersActivity : AppCompatActivity() {
                 b.tvReviewStatus.setTextColor(
                     ContextCompat.getColor(ctx, if (item.correct) R.color.status_success else R.color.status_error)
                 )
+                if (!item.answered) {
+                    b.tvReviewStatus.text = "Câu ${pos + 1} • Chưa lưu câu trả lời"
+                    b.tvReviewStatus.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                }
                 b.tvReviewContent.text = item.content
 
                 val chosenText = if (item.selectedIndices.isEmpty()) {
@@ -130,6 +134,9 @@ class ReviewAnswersActivity : AppCompatActivity() {
                 }
 
                 b.tvReviewChosen.text = "Bạn chọn: $chosenText"
+                if (!item.answered) {
+                    b.tvReviewChosen.text = "Không có dữ liệu câu trả lời từ lần thi này"
+                }
                 b.tvReviewCorrect.text = "Đáp án đúng: $correctText"
                 if (!item.explanation.isNullOrBlank()) {
                     b.tvReviewExplanation.visibility = View.VISIBLE

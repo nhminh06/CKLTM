@@ -14,6 +14,7 @@ public class QuestionReviewDTO implements Serializable {
     private List<Integer> selectedIndices;
     private List<Integer> correctIndices;
     private boolean correct;
+    private boolean answered;
     private String explanation;
 
     public QuestionReviewDTO() {
@@ -24,6 +25,13 @@ public class QuestionReviewDTO implements Serializable {
 
     public QuestionReviewDTO(int questionId, String content, List<String> options, String questionType,
                              List<Integer> selectedIndices, List<Integer> correctIndices, boolean correct, String explanation) {
+        this(questionId, content, options, questionType, selectedIndices, correctIndices, correct,
+                selectedIndices != null && !selectedIndices.isEmpty(), explanation);
+    }
+
+    public QuestionReviewDTO(int questionId, String content, List<String> options, String questionType,
+                             List<Integer> selectedIndices, List<Integer> correctIndices, boolean correct,
+                             boolean answered, String explanation) {
         this.questionId = questionId;
         this.content = content;
         this.options = options != null ? new ArrayList<>(options) : new ArrayList<>();
@@ -31,6 +39,7 @@ public class QuestionReviewDTO implements Serializable {
         this.selectedIndices = selectedIndices != null ? new ArrayList<>(selectedIndices) : new ArrayList<>();
         this.correctIndices = correctIndices != null ? new ArrayList<>(correctIndices) : new ArrayList<>();
         this.correct = correct;
+        this.answered = answered;
         this.explanation = explanation;
     }
 
@@ -54,6 +63,9 @@ public class QuestionReviewDTO implements Serializable {
 
     public boolean isCorrect() { return correct; }
     public void setCorrect(boolean correct) { this.correct = correct; }
+
+    public boolean isAnswered() { return answered; }
+    public void setAnswered(boolean answered) { this.answered = answered; }
 
     public String getExplanation() { return explanation; }
     public void setExplanation(String explanation) { this.explanation = explanation; }

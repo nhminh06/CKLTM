@@ -82,6 +82,16 @@ data class ExamResultDTO(
     val roomPin: String? = null
 )
 
+data class TeacherSessionHistoryDTO(
+    val sessionId: Int,
+    val roomPin: String,
+    val quizTitle: String,
+    val status: String,
+    val createdAt: String,
+    val participantCount: Int,
+    val completedCount: Int
+)
+
 data class QuestionReviewDTO(
     val questionId: Int,
     val content: String,
@@ -90,6 +100,7 @@ data class QuestionReviewDTO(
     val selectedIndices: List<Int>,
     val correctIndices: List<Int>,
     val correct: Boolean,
+    val answered: Boolean = true,
     val explanation: String?
 )
 
