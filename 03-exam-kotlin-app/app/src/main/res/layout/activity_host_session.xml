@@ -12,6 +12,35 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBackHostSession"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:text="← Quay lại"
+                android:textAllCaps="false" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Điều khiển phòng thi"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -49,10 +78,19 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.15"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
                     android:text="123456"
                     android:textColor="@android:color/white"
                     android:textSize="36sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Chạm vào mã PIN để sao chép"
+                    android:textColor="#EDE9FE"
+                    android:textSize="12sp" />
 
                 <ImageView
                     android:id="@+id/ivQrCode"
@@ -60,6 +98,7 @@
                     android:layout_height="180dp"
                     android:layout_marginTop="10dp"
                     android:background="@android:color/white"
+                    android:contentDescription="Mã QR tham gia phòng thi"
                     android:padding="6dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -110,9 +149,10 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStartSession"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:backgroundTint="@color/status_success"
+                    android:minHeight="52dp"
                     android:text="Bắt đầu thi ngay"
                     android:textAllCaps="false"
                     android:textSize="16sp"
@@ -168,9 +208,10 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExportExcel"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:backgroundTint="@color/option_b_teal"
+                    android:minHeight="48dp"
                     android:text="Xuất Excel kết quả (.xlsx)"
                     android:textAllCaps="false"
                     app:cornerRadius="12dp" />
@@ -197,9 +238,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCloseSession"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:backgroundTint="@color/status_error"
+            android:minHeight="50dp"
             android:text="Kết thúc phòng thi &amp; Xem báo cáo"
             android:textAllCaps="false"
             app:cornerRadius="12dp" />

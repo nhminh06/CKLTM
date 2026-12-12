@@ -32,7 +32,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="NodeQuiz • Quản lý bộ đề &amp; phòng thi"
+                android:text="Bộ đề của tôi"
                 android:textColor="#EDE9FE"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -42,6 +42,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:text="Đăng xuất"
             android:textAllCaps="false"
             android:textColor="@android:color/white"
@@ -56,44 +57,66 @@
         android:paddingTop="12dp"
         android:paddingBottom="6dp">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCreateManual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/primary_purple"
+            android:minHeight="50dp"
+            android:text="+ Tạo bộ đề mới"
+            android:textAllCaps="false"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCreateManual"
+                android:id="@+id/btnImportExcel"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/primary_purple"
-                android:text="Tạo đề thủ công"
+                android:minHeight="48dp"
+                android:text="Nhập Excel/CSV"
                 android:textAllCaps="false"
-                app:cornerRadius="12dp" />
+                android:textColor="@color/option_b_teal"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/option_b_teal" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnImportExcel"
+                android:id="@+id/btnDownloadTemplate"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/option_b_teal"
-                android:text="Import Excel/CSV"
+                android:minHeight="48dp"
+                android:text="Tải file mẫu"
                 android:textAllCaps="false"
                 app:cornerRadius="12dp" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDownloadTemplate"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:layout_marginTop="6dp"
-            android:text="Tải file Excel mẫu (8 cột chuẩn)"
-            android:textAllCaps="false"
-            android:textSize="13sp"
-            app:cornerRadius="10dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Tìm bộ đề theo tên hoặc mô tả…"
+            app:endIconMode="clear_text">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSearchQuiz"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
     <TextView
@@ -102,7 +125,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="24dp"
-        android:text="Chưa có bộ đề nào. Hãy tạo mới hoặc Import từ Excel!"
+        android:text="Chưa có bộ đề nào. Hãy tạo mới hoặc nhập từ Excel!"
         android:textColor="@color/text_secondary"
         android:visibility="gone" />
 

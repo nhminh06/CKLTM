@@ -89,47 +89,9 @@
         app:indicatorColor="@color/primary_purple"
         app:trackCornerRadius="4dp" />
 
-    <!-- Question Card -->
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        app:cardBackgroundColor="@color/surface_white"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="2dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:id="@+id/tvQuestionTypeBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@color/primary_purple_soft"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="Chọn 1 đáp án"
-                android:textColor="@color/primary_purple"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvQuestionContent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Nội dung câu hỏi"
-                android:textColor="@color/text_primary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- Options + Feedback -->
+    <!-- Question + Options + Feedback inside ScrollView -->
     <ScrollView
+        android:id="@+id/scrollQuizContent"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
@@ -138,15 +100,58 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="8dp">
+
+            <!-- Question Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvQuestionTypeBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@color/primary_purple_soft"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp"
+                        android:text="Chọn 1 đáp án"
+                        android:textColor="@color/primary_purple"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvQuestionContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Nội dung câu hỏi"
+                        android:textColor="@color/text_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptA"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
-                app:cardBackgroundColor="@color/option_a_blue"
-                app:cardCornerRadius="14dp">
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_light"
+                app:strokeWidth="1.5dp">
 
                 <TextView
                     android:id="@+id/tvOptA"
@@ -154,7 +159,7 @@
                     android:layout_height="wrap_content"
                     android:padding="15dp"
                     android:text="A."
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
@@ -164,8 +169,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
-                app:cardBackgroundColor="@color/option_b_teal"
-                app:cardCornerRadius="14dp">
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_light"
+                app:strokeWidth="1.5dp">
 
                 <TextView
                     android:id="@+id/tvOptB"
@@ -173,7 +181,7 @@
                     android:layout_height="wrap_content"
                     android:padding="15dp"
                     android:text="B."
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
@@ -183,8 +191,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
-                app:cardBackgroundColor="@color/option_c_amber"
-                app:cardCornerRadius="14dp">
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_light"
+                app:strokeWidth="1.5dp">
 
                 <TextView
                     android:id="@+id/tvOptC"
@@ -192,7 +203,7 @@
                     android:layout_height="wrap_content"
                     android:padding="15dp"
                     android:text="C."
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
@@ -202,8 +213,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="9dp"
-                app:cardBackgroundColor="@color/option_d_rose"
-                app:cardCornerRadius="14dp">
+                app:cardBackgroundColor="@color/surface_white"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/border_light"
+                app:strokeWidth="1.5dp">
 
                 <TextView
                     android:id="@+id/tvOptD"
@@ -211,7 +225,7 @@
                     android:layout_height="wrap_content"
                     android:padding="15dp"
                     android:text="D."
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
@@ -257,9 +271,10 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnActionBottom"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:backgroundTint="@color/primary_purple"
+        android:minHeight="50dp"
         android:text="Xác nhận đáp án"
         android:textAllCaps="false"
         android:textSize="15sp"

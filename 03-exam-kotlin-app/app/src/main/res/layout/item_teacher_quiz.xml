@@ -20,6 +20,8 @@
             android:id="@+id/tvQuizTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -35,9 +37,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOpenRoom"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:backgroundTint="@color/primary_purple"
+            android:minHeight="48dp"
             android:text="Mở phòng thi"
             android:textAllCaps="false"
             android:textStyle="bold"
@@ -53,35 +56,38 @@
                 android:id="@+id/btnEditQuiz"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
+                android:minHeight="48dp"
                 android:text="Sửa"
                 android:textAllCaps="false"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 app:cornerRadius="10dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDuplicateQuiz"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
+                android:minHeight="48dp"
                 android:text="Nhân bản"
                 android:textAllCaps="false"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 app:cornerRadius="10dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDeleteQuiz"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:text="Xóa"
                 android:textAllCaps="false"
                 android:textColor="@color/status_error"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/status_error" />
         </LinearLayout>

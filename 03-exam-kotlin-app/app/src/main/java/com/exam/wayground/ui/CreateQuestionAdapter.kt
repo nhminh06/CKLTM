@@ -9,7 +9,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.exam.wayground.data.model.QuestionDTO
 import com.exam.wayground.databinding.ItemCreateQuestionBinding
 
-class CreateQuestionAdapter : RecyclerView.Adapter<CreateQuestionAdapter.QuestionFormVH>() {
+class CreateQuestionAdapter(
+    private val onModified: () -> Unit = {},
+    private val onRequestDelete: (position: Int, hasContent: Boolean) -> Unit = { _, _ -> }
+) : RecyclerView.Adapter<CreateQuestionAdapter.QuestionFormVH>() {
 
     data class QuestionDraft(
         var content: String = "",
@@ -20,13 +23,32 @@ class CreateQuestionAdapter : RecyclerView.Adapter<CreateQuestionAdapter.Questio
         var correctIndices: MutableSet<Int> = mutableSetOf(0),
         var timeLimitSeconds: Int = 30,
         var explanation: String = ""
-    )
+    ) {
+        fun hasAnyContent(): Boolean =
+            content.isNotBlank() || optA.isNotBlank() || optB.isNotBlank() ||
+                optC.isNotBlank() || optD.isNotBlank() || explanation.isNotBlank()
+    }
+
+    sealed class ValidationResult {
+        data class Valid(val questions: List<QuestionDTO>) : ValidationResult()
+        data class Invalid(val questionIndex: Int, val message: String) : ValidationResult()
+    }
 
     private val drafts = mutableListOf<QuestionDraft>()
 
-    fun addEmptyQuestion() {
+    fun addEmptyQuestion(markDirty: Boolean = true) {
         drafts.add(QuestionDraft())
         notifyItemInserted(drafts.size - 1)
+        if (markDirty) onModified()
+    }
+
+    fun removeQuestionAt(position: Int): Boolean {
+        if (drafts.size <= 1 || position !in drafts.indices) return false
+        drafts.removeAt(position)
+        notifyItemRemoved(position)
+        notifyItemRangeChanged(position, drafts.size - position)
+        onModified()
+        return true
     }
 
     fun setQuestions(questions: List<QuestionDTO>) {
@@ -50,18 +72,30 @@ class CreateQuestionAdapter : RecyclerView.Adapter<CreateQuestionAdapter.Questio
         notifyDataSetChanged()
     }
 
-    fun buildQuestionList(): List<QuestionDTO>? {
-        if (drafts.isEmpty()) return null
+    fun validateAndBuild(): ValidationResult {
+        if (drafts.isEmpty()) {
+            return ValidationResult.Invalid(0, "Bộ đề cần có ít nhất 1 câu hỏi")
+        }
         val result = mutableListOf<QuestionDTO>()
-        for (d in drafts) {
-            if (d.content.trim().isEmpty() ||
-                d.optA.trim().isEmpty() ||
-                d.optB.trim().isEmpty() ||
-                d.optC.trim().isEmpty() ||
-                d.optD.trim().isEmpty() ||
-                d.correctIndices.isEmpty()
-            ) {
-                return null
+        for ((index, d) in drafts.withIndex()) {
+            val num = index + 1
+            if (d.content.trim().isEmpty()) {
+                return ValidationResult.Invalid(index, "Câu $num: chưa nhập nội dung câu hỏi")
+            }
+            if (d.optA.trim().isEmpty()) {
+                return ValidationResult.Invalid(index, "Câu $num: chưa nhập đáp án A")
+            }
+            if (d.optB.trim().isEmpty()) {
+                return ValidationResult.Invalid(index, "Câu $num: chưa nhập đáp án B")
+            }
+            if (d.optC.trim().isEmpty()) {
+                return ValidationResult.Invalid(index, "Câu $num: chưa nhập đáp án C")
+            }
+            if (d.optD.trim().isEmpty()) {
+                return ValidationResult.Invalid(index, "Câu $num: chưa nhập đáp án D")
+            }
+            if (d.correctIndices.isEmpty()) {
+                return ValidationResult.Invalid(index, "Câu $num: chưa chọn đáp án đúng")
             }
             val sortedCorrect = d.correctIndices.sorted()
             val qType = if (sortedCorrect.size > 1) "MULTIPLE" else "SINGLE"
@@ -78,7 +112,7 @@ class CreateQuestionAdapter : RecyclerView.Adapter<CreateQuestionAdapter.Questio
                 )
             )
         }
-        return result
+        return ValidationResult.Valid(result)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QuestionFormVH {
@@ -111,14 +145,23 @@ class CreateQuestionAdapter : RecyclerView.Adapter<CreateQuestionAdapter.Questio
             binding.etTimeSec.setText(draft.timeLimitSeconds.toString())
             binding.etExplanation.setText(draft.explanation)
 
+            binding.btnDeleteQuestion.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION && pos in drafts.indices) {
+                    onRequestDelete(pos, drafts[pos].hasAnyContent())
+                }
+            }
+
             checkBoxes.forEachIndexed { idx, cb ->
                 cb.setOnCheckedChangeListener(null)
                 cb.isChecked = draft.correctIndices.contains(idx)
                 cb.setOnCheckedChangeListener { _, isChecked ->
                     if (isChecked) {
                         draft.correctIndices.add(idx)
+                        onModified()
                     } else if (draft.correctIndices.size > 1) {
                         draft.correctIndices.remove(idx)
+                        onModified()
                     } else {
                         cb.isChecked = true
                     }
@@ -139,6 +182,7 @@ class CreateQuestionAdapter : RecyclerView.Adapter<CreateQuestionAdapter.Questio
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     onChange(s?.toString() ?: "")
+                    onModified()
                 }
                 override fun afterTextChanged(s: Editable?) {}
             }

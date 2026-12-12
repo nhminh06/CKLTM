@@ -3,8 +3,11 @@ package com.exam.wayground.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.LayoutInflater
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
@@ -18,10 +21,10 @@ import com.exam.wayground.data.model.QrSessionPayload
 import com.exam.wayground.data.model.UserDTO
 import com.exam.wayground.data.network.RetrofitClient
 import com.exam.wayground.databinding.ActivityLoginBinding
+import com.exam.wayground.databinding.DialogServerConfigBinding
 import com.exam.wayground.utils.LanServerDiscoverer
 import com.exam.wayground.utils.ServerConfigManager
 import com.exam.wayground.utils.SessionManager
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.Gson
 import com.journeyapps.barcodescanner.ScanContract
@@ -50,8 +53,9 @@ class LoginActivity : AppCompatActivity() {
         if (saved != null) {
             dialogIpInput?.setText(saved.removeSuffix("/"))
             updateServerLabel()
-            dialogStatusText?.let { checkHealth(it) }
-            Toast.makeText(this, "Đã cập nhật Server: $saved", Toast.LENGTH_SHORT).show()
+            checkHealth(binding.tvCurrentServer, updateDot = true)
+            dialogStatusText?.let { checkHealth(it, updateDot = false) }
+            Toast.makeText(this, "Đã cập nhật máy chủ: ${saved.removeSuffix("/")}", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "QR không hợp lệ: $raw", Toast.LENGTH_LONG).show()
         }
@@ -77,15 +81,43 @@ class LoginActivity : AppCompatActivity() {
         updateServerLabel()
         autoDiscoverServerInLan()
 
+        binding.cardServerStatus.setOnClickListener { showServerConfigDialog() }
         binding.btnConfigServer.setOnClickListener { showServerConfigDialog() }
         binding.btnLogin.setOnClickListener { attemptLogin() }
         binding.tvGoRegister.setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
         }
+
+        binding.etPassword.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                attemptLogin()
+                true
+            } else {
+                false
+            }
+        }
+
+        val clearErrorWatcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                binding.tilUsername.error = null
+                binding.tilPassword.error = null
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        }
+        binding.etUsername.addTextChangedListener(clearErrorWatcher)
+        binding.etPassword.addTextChangedListener(clearErrorWatcher)
+    }
+
+    private fun setStatusDotColor(colorRes: Int) {
+        val color = ContextCompat.getColor(this, colorRes)
+        binding.viewStatusDot.backgroundTintList = ColorStateList.valueOf(color)
     }
 
     private fun autoDiscoverServerInLan() {
-        binding.tvCurrentServer.text = "Đang tự động tìm Server trong mạng Wi-Fi/LAN..."
+        setStatusDotColor(R.color.primary_purple)
+        binding.tvCurrentServer.text = "Đang tìm máy chủ trong mạng LAN…"
+        binding.tvCurrentServer.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
         thread {
             val foundUrl = LanServerDiscoverer.discoverGatewayUrl()
             runOnUiThread {
@@ -93,78 +125,69 @@ class LoginActivity : AppCompatActivity() {
                 if (foundUrl != null) {
                     val saved = RetrofitClient.updateServerUrl(this, foundUrl)
                     if (saved != null) {
-                        binding.tvCurrentServer.text = "Đã tự tìm thấy: ${saved.removeSuffix("/")}"
+                        binding.tvCurrentServer.text = "Đã tìm thấy: ${saved.removeSuffix("/")}"
                     }
                 } else {
                     updateServerLabel()
                 }
-                checkHealth(binding.tvCurrentServer)
+                checkHealth(binding.tvCurrentServer, updateDot = true)
             }
         }
     }
 
     private fun updateServerLabel() {
-        binding.tvCurrentServer.text = "Server: ${ServerConfigManager.getBaseUrl(this).removeSuffix("/")}"
+        binding.tvCurrentServer.text = "Máy chủ: ${ServerConfigManager.getBaseUrl(this).removeSuffix("/")}"
     }
 
     private fun showServerConfigDialog() {
-        val view = LayoutInflater.from(this).inflate(android.R.layout.simple_list_item_1, null)
-        val container = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
+        val dialogBinding = DialogServerConfigBinding.inflate(layoutInflater)
+        dialogBinding.etServerUrl.setText(ServerConfigManager.getBaseUrl(this).removeSuffix("/"))
 
-        val etIp = EditText(this).apply {
-            hint = "VD: 192.168.1.15 hoặc http://192.168.1.15:8080"
-            setText(ServerConfigManager.getBaseUrl(this@LoginActivity).removeSuffix("/"))
-        }
-        val tvStatus = TextView(this).apply {
-            text = "Nhấn Kiểm tra kết nối để xác minh"
-            setPadding(0, 16, 0, 16)
-        }
-        val btnScan = MaterialButton(this).apply {
-            text = "Quét QR Server"
-            setOnClickListener {
-                if (ContextCompat.checkSelfPermission(this@LoginActivity, Manifest.permission.CAMERA)
-                    == PackageManager.PERMISSION_GRANTED
-                ) {
-                    launchQrScanner()
-                } else {
-                    cameraPermLauncher.launch(Manifest.permission.CAMERA)
-                }
-            }
-        }
-        val btnCheck = MaterialButton(this).apply {
-            text = "Kiểm tra kết nối"
-            setOnClickListener {
-                val saved = RetrofitClient.updateServerUrl(this@LoginActivity, etIp.text.toString())
-                if (saved == null) {
-                    tvStatus.text = "URL/IP không hợp lệ!"
-                    tvStatus.setTextColor(ContextCompat.getColor(this@LoginActivity, R.color.status_error))
-                } else {
-                    updateServerLabel()
-                    checkHealth(tvStatus)
-                }
+        dialogBinding.btnDialogScanQr.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                launchQrScanner()
+            } else {
+                cameraPermLauncher.launch(Manifest.permission.CAMERA)
             }
         }
 
-        container.addView(etIp)
-        container.addView(tvStatus)
-        container.addView(btnScan)
-        container.addView(btnCheck)
-
-        dialogIpInput = etIp
-        dialogStatusText = tvStatus
-
-        val dialogTitle = "Cấu hình máy chủ NodeQuiz"
-        MaterialAlertDialogBuilder(this)
-            .setTitle(dialogTitle)
-            .setView(container)
-            .setPositiveButton("Lưu") { _, _ ->
-                RetrofitClient.updateServerUrl(this, etIp.text.toString())
+        dialogBinding.btnDialogCheck.setOnClickListener {
+            val input = dialogBinding.etServerUrl.text?.toString().orEmpty()
+            val saved = RetrofitClient.updateServerUrl(this, input)
+            if (saved == null) {
+                dialogBinding.tilServerUrl.error = "URL hoặc IP không hợp lệ"
+                dialogBinding.tvDialogServerStatus.text = "Vui lòng kiểm tra lại định dạng địa chỉ"
+                dialogBinding.tvDialogServerStatus.setTextColor(ContextCompat.getColor(this, R.color.status_error))
+            } else {
+                dialogBinding.tilServerUrl.error = null
                 updateServerLabel()
+                checkHealth(dialogBinding.tvDialogServerStatus, updateDot = false)
+                checkHealth(binding.tvCurrentServer, updateDot = true)
+            }
+        }
+
+        dialogIpInput = dialogBinding.etServerUrl
+        dialogStatusText = dialogBinding.tvDialogServerStatus
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Kết nối máy chủ NodeQuiz")
+            .setView(dialogBinding.root)
+            .setPositiveButton("Lưu") { _, _ ->
+                val saved = RetrofitClient.updateServerUrl(this, dialogBinding.etServerUrl.text?.toString().orEmpty())
+                if (saved != null) {
+                    updateServerLabel()
+                    checkHealth(binding.tvCurrentServer, updateDot = true)
+                } else {
+                    Toast.makeText(this, "Địa chỉ máy chủ không hợp lệ", Toast.LENGTH_SHORT).show()
+                }
             }
             .setNegativeButton("Đóng", null)
+            .setOnDismissListener {
+                dialogIpInput = null
+                dialogStatusText = null
+            }
             .show()
     }
 
@@ -178,28 +201,37 @@ class LoginActivity : AppCompatActivity() {
         qrLauncher.launch(options)
     }
 
-    private fun checkHealth(statusView: TextView) {
-        statusView.text = "Đang kiểm tra..."
+    private fun checkHealth(statusView: TextView, updateDot: Boolean) {
+        statusView.text = "Đang kiểm tra kết nối…"
+        statusView.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        if (updateDot) setStatusDotColor(R.color.primary_purple)
+
         RetrofitClient.getApi(this).health().enqueue(object : Callback<HealthResponse> {
             override fun onResponse(call: Call<HealthResponse>, response: Response<HealthResponse>) {
+                if (isFinishing || isDestroyed) return
                 val body = response.body()
                 if (response.isSuccessful && body != null) {
                     if (body.rmiConnected) {
                         statusView.text = "Đã kết nối máy chủ NodeQuiz"
                         statusView.setTextColor(ContextCompat.getColor(this@LoginActivity, R.color.status_success))
+                        if (updateDot) setStatusDotColor(R.color.status_success)
                     } else {
-                        statusView.text = "Máy chủ dữ liệu chưa sẵn sàng!"
+                        statusView.text = "Máy chủ dữ liệu chưa sẵn sàng"
                         statusView.setTextColor(ContextCompat.getColor(this@LoginActivity, R.color.status_error))
+                        if (updateDot) setStatusDotColor(R.color.status_error)
                     }
                 } else {
-                    statusView.text = "Lỗi HTTP ${response.code()}"
+                    statusView.text = "Máy chủ lỗi (HTTP ${response.code()})"
                     statusView.setTextColor(ContextCompat.getColor(this@LoginActivity, R.color.status_error))
+                    if (updateDot) setStatusDotColor(R.color.status_error)
                 }
             }
 
             override fun onFailure(call: Call<HealthResponse>, t: Throwable) {
-                statusView.text = "Không kết nối được: ${t.localizedMessage}"
+                if (isFinishing || isDestroyed) return
+                statusView.text = "Chưa kết nối được máy chủ"
                 statusView.setTextColor(ContextCompat.getColor(this@LoginActivity, R.color.status_error))
+                if (updateDot) setStatusDotColor(R.color.status_error)
             }
         })
     }
@@ -207,27 +239,38 @@ class LoginActivity : AppCompatActivity() {
     private fun attemptLogin() {
         val username = binding.etUsername.text?.toString()?.trim().orEmpty()
         val password = binding.etPassword.text?.toString()?.trim().orEmpty()
-        if (username.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Vui lòng nhập tên đăng nhập và mật khẩu", Toast.LENGTH_SHORT).show()
-            return
+        var hasError = false
+        if (username.isEmpty()) {
+            binding.tilUsername.error = "Vui lòng nhập tên đăng nhập"
+            hasError = true
         }
+        if (password.isEmpty()) {
+            binding.tilPassword.error = "Vui lòng nhập mật khẩu"
+            hasError = true
+        }
+        if (hasError) return
 
         binding.btnLogin.isEnabled = false
+        binding.btnLogin.text = "Đang đăng nhập…"
         RetrofitClient.getApi(this).login(LoginRequest(username, password))
             .enqueue(object : Callback<UserDTO> {
                 override fun onResponse(call: Call<UserDTO>, response: Response<UserDTO>) {
+                    if (isDestroyed || isFinishing) return
                     binding.btnLogin.isEnabled = true
+                    binding.btnLogin.text = "Đăng nhập"
                     val user = response.body()
                     if (response.isSuccessful && user != null) {
                         SessionManager.saveUser(this@LoginActivity, user)
                         navigateByRole(user)
                     } else {
-                        Toast.makeText(this@LoginActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
+                        binding.tilPassword.error = RetrofitClient.parseError(response)
                     }
                 }
 
                 override fun onFailure(call: Call<UserDTO>, t: Throwable) {
+                    if (isDestroyed || isFinishing) return
                     binding.btnLogin.isEnabled = true
+                    binding.btnLogin.text = "Đăng nhập"
                     Toast.makeText(this@LoginActivity, "Lỗi mạng: ${t.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             })

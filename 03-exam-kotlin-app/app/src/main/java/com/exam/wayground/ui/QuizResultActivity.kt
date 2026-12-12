@@ -2,11 +2,13 @@ package com.exam.wayground.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.exam.wayground.data.model.ExamResultDTO
 import com.exam.wayground.data.network.RetrofitClient
 import com.exam.wayground.databinding.ActivityQuizResultBinding
+import com.google.android.material.snackbar.Snackbar
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -26,13 +28,14 @@ class QuizResultActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityQuizResultBinding
     private lateinit var adapter: LeaderboardAdapter
+    private var roomPin: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityQuizResultBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val roomPin = intent.getStringExtra(EXTRA_ROOM_PIN).orEmpty()
+        roomPin = intent.getStringExtra(EXTRA_ROOM_PIN).orEmpty()
         val studentName = intent.getStringExtra(EXTRA_STUDENT_NAME).orEmpty()
         val score = intent.getIntExtra(EXTRA_SCORE, 0)
         val total = intent.getIntExtra(EXTRA_TOTAL, 0)
@@ -40,26 +43,21 @@ class QuizResultActivity : AppCompatActivity() {
         val gamePoints = intent.getIntExtra(EXTRA_GAME_POINTS, 0)
         val maxStreak = intent.getIntExtra(EXTRA_MAX_STREAK, 0)
 
+        binding.btnBackResult.setOnClickListener { finish() }
+
         binding.tvResultStudent.text = studentName
-        binding.tvResultGrade.text = String.format(Locale.US, "%.2f", grade)
-        binding.tvResultScore.text = "Đúng $score/$total câu • $gamePoints điểm Game • 🔥 Streak $maxStreak"
+        binding.tvResultGrade.text = String.format(Locale.US, "%.2f / 10", grade)
+        binding.tvResultScore.text = "Đúng $score/$total câu"
+        binding.tvResultGameMeta.text = "Điểm trò chơi: $gamePoints đ • 🔥 Chuỗi tốt nhất: $maxStreak"
 
         adapter = LeaderboardAdapter()
         binding.rvResultLeaderboard.layoutManager = LinearLayoutManager(this)
         binding.rvResultLeaderboard.adapter = adapter
 
         if (roomPin.isNotEmpty()) {
-            RetrofitClient.getApi(this).getLeaderboard(roomPin)
-                .enqueue(object : Callback<List<ExamResultDTO>> {
-                    override fun onResponse(call: Call<List<ExamResultDTO>>, response: Response<List<ExamResultDTO>>) {
-                        if (response.isSuccessful) {
-                            adapter.submitList(response.body().orEmpty())
-                        }
-                    }
-
-                    override fun onFailure(call: Call<List<ExamResultDTO>>, t: Throwable) {
-                    }
-                })
+            loadLeaderboard()
+        } else {
+            binding.tvEmptyLeaderboard.visibility = View.VISIBLE
         }
 
         binding.btnReviewAnswers.setOnClickListener {
@@ -76,5 +74,37 @@ class QuizResultActivity : AppCompatActivity() {
             startActivity(intent)
             finish()
         }
+    }
+
+    private fun loadLeaderboard() {
+        binding.pbResultLeaderboard.visibility = View.VISIBLE
+        binding.tvEmptyLeaderboard.visibility = View.GONE
+        RetrofitClient.getApi(this).getLeaderboard(roomPin)
+            .enqueue(object : Callback<List<ExamResultDTO>> {
+                override fun onResponse(call: Call<List<ExamResultDTO>>, response: Response<List<ExamResultDTO>>) {
+                    if (isDestroyed || isFinishing) return
+                    binding.pbResultLeaderboard.visibility = View.GONE
+                    if (response.isSuccessful) {
+                        val items = response.body().orEmpty()
+                        adapter.submitList(items)
+                        binding.tvEmptyLeaderboard.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+                    } else {
+                        showLeaderboardRetry(RetrofitClient.parseError(response))
+                    }
+                }
+
+                override fun onFailure(call: Call<List<ExamResultDTO>>, t: Throwable) {
+                    if (isDestroyed || isFinishing) return
+                    binding.pbResultLeaderboard.visibility = View.GONE
+                    showLeaderboardRetry("Không tải được bảng xếp hạng")
+                }
+            })
+    }
+
+    private fun showLeaderboardRetry(message: String) {
+        if (isFinishing || isDestroyed) return
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
+            .setAction("Thử lại") { loadLeaderboard() }
+            .show()
     }
 }

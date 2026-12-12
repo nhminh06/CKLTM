@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +19,7 @@ import com.exam.wayground.data.model.SessionDTO
 import com.exam.wayground.data.network.RetrofitClient
 import com.exam.wayground.databinding.ActivityStudentHomeBinding
 import com.exam.wayground.utils.SessionManager
+import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -29,6 +32,7 @@ class StudentHomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityStudentHomeBinding
     private lateinit var historyAdapter: HistoryAdapter
     private var studentId: Int = -1
+    private var isJoiningRoom: Boolean = false
 
     private val qrLauncher = registerForActivityResult(ScanContract()) { result ->
         val raw = result.contents ?: return@registerForActivityResult
@@ -71,9 +75,21 @@ class StudentHomeActivity : AppCompatActivity() {
         studentId = user.id
         binding.tvStudentWelcome.text = "Xin chào, ${user.fullName}"
 
-        historyAdapter = HistoryAdapter()
+        historyAdapter = HistoryAdapter { pin ->
+            startActivity(Intent(this, ReviewAnswersActivity::class.java).apply {
+                putExtra(ReviewAnswersActivity.EXTRA_ROOM_PIN, pin)
+            })
+        }
         binding.rvHistory.layoutManager = LinearLayoutManager(this)
         binding.rvHistory.adapter = historyAdapter
+
+        binding.etRoomPin.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                binding.tilRoomPin.error = null
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         binding.btnLogout.setOnClickListener {
             SessionManager.logout(this)
@@ -84,9 +100,10 @@ class StudentHomeActivity : AppCompatActivity() {
         binding.btnJoinPin.setOnClickListener {
             val pin = binding.etRoomPin.text?.toString()?.trim().orEmpty()
             if (pin.length != 6) {
-                Toast.makeText(this, "Vui lòng nhập đủ mã PIN 6 số", Toast.LENGTH_SHORT).show()
+                binding.tilRoomPin.error = "Vui lòng nhập đủ mã PIN 6 số"
                 return@setOnClickListener
             }
+            binding.tilRoomPin.error = null
             joinRoom(pin)
         }
 
@@ -123,9 +140,20 @@ class StudentHomeActivity : AppCompatActivity() {
         qrLauncher.launch(options)
     }
 
+    private fun setJoinLoading(loading: Boolean) {
+        isJoiningRoom = loading
+        binding.btnJoinPin.isEnabled = !loading
+        binding.btnScanQrRoom.isEnabled = !loading
+        binding.btnJoinPin.text = if (loading) "Đang kết nối…" else "Vào phòng"
+    }
+
     private fun joinRoom(pin: String) {
+        if (isJoiningRoom) return
+        setJoinLoading(true)
         RetrofitClient.getApi(this).joinSession(pin, studentId).enqueue(object : Callback<SessionDTO> {
             override fun onResponse(call: Call<SessionDTO>, response: Response<SessionDTO>) {
+                if (isDestroyed || isFinishing) return
+                setJoinLoading(false)
                 val session = response.body()
                 if (response.isSuccessful && session != null) {
                     val target = if (session.status == "PLAYING") {
@@ -145,28 +173,48 @@ class StudentHomeActivity : AppCompatActivity() {
                     }
                     startActivity(target)
                 } else {
-                    Toast.makeText(this@StudentHomeActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
+                    val errMsg = RetrofitClient.parseError(response)
+                    binding.tilRoomPin.error = errMsg
                 }
             }
 
             override fun onFailure(call: Call<SessionDTO>, t: Throwable) {
-                Toast.makeText(this@StudentHomeActivity, "Lỗi kết nối: ${t.localizedMessage}", Toast.LENGTH_LONG).show()
+                if (isDestroyed || isFinishing) return
+                setJoinLoading(false)
+                binding.tilRoomPin.error = "Lỗi kết nối: ${t.localizedMessage}"
             }
         })
     }
 
     private fun loadHistory() {
+        binding.pbHistoryLoading.visibility = View.VISIBLE
+        binding.tvEmptyHistory.visibility = View.GONE
         RetrofitClient.getApi(this).getStudentHistory(studentId)
             .enqueue(object : Callback<List<ExamResultDTO>> {
                 override fun onResponse(call: Call<List<ExamResultDTO>>, response: Response<List<ExamResultDTO>>) {
-                    val list = response.body().orEmpty()
-                    historyAdapter.submitList(list)
-                    binding.tvEmptyHistory.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+                    if (isDestroyed || isFinishing) return
+                    binding.pbHistoryLoading.visibility = View.GONE
+                    if (response.isSuccessful) {
+                        val list = response.body().orEmpty()
+                        historyAdapter.submitList(list)
+                        binding.tvEmptyHistory.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+                    } else {
+                        showHistoryRetry(RetrofitClient.parseError(response))
+                    }
                 }
 
                 override fun onFailure(call: Call<List<ExamResultDTO>>, t: Throwable) {
-                    Toast.makeText(this@StudentHomeActivity, "Lỗi tải lịch sử", Toast.LENGTH_SHORT).show()
+                    if (isDestroyed || isFinishing) return
+                    binding.pbHistoryLoading.visibility = View.GONE
+                    showHistoryRetry("Không tải được lịch sử bài làm")
                 }
             })
+    }
+
+    private fun showHistoryRetry(message: String) {
+        if (isFinishing || isDestroyed) return
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
+            .setAction("Thử lại") { loadHistory() }
+            .show()
     }
 }

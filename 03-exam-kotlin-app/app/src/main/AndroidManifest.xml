@@ -36,7 +36,7 @@
         <activity android:name=".ui.HostSessionActivity" android:exported="false" />
         <activity android:name=".ui.StudentHomeActivity" android:exported="false" />
         <activity android:name=".ui.StudentLobbyActivity" android:exported="false" />
-        <activity android:name=".ui.QuizPlayActivity" android:exported="false" />
+        <activity android:name=".ui.QuizPlayActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" />
         <activity android:name=".ui.QuizResultActivity" android:exported="false" />
         <activity android:name=".ui.ReviewAnswersActivity" android:exported="false" />
 
@@ -44,6 +44,16 @@
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"
             tools:replace="screenOrientation" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

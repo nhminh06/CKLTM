@@ -12,6 +12,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -56,13 +57,26 @@ class QuizPlayActivity : AppCompatActivity() {
     private var questionTimer: CountDownTimer? = null
     private var questionStartTimeMs: Long = 0L
     private var isLockedForFeedback = false
+    private var retryAction: (() -> Unit)? = null
     private var isSubmittingFinal = false
+    private var roomClosedNotified = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var autoAdvanceRunnable: Runnable? = null
 
+    private val sessionCheckRunnable = object : Runnable {
+        override fun run() {
+            if (!isFinishing && !isDestroyed && !isSubmittingFinal && !roomClosedNotified) {
+                checkRoomStillOpen()
+                handler.postDelayed(this, 5000)
+            }
+        }
+    }
+
     private lateinit var optionCards: List<MaterialCardView>
+    private lateinit var optionTextViews: List<TextView>
     private lateinit var defaultCardColors: List<Int>
+    private val optionLabels = listOf("A", "B", "C", "D")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,19 +94,19 @@ class QuizPlayActivity : AppCompatActivity() {
 
         binding.tvQuizHeaderTitle.text = quizTitle
         optionCards = listOf(binding.cardOptA, binding.cardOptB, binding.cardOptC, binding.cardOptD)
-        defaultCardColors = listOf(
-            ContextCompat.getColor(this, R.color.option_a_blue),
-            ContextCompat.getColor(this, R.color.option_b_teal),
-            ContextCompat.getColor(this, R.color.option_c_amber),
-            ContextCompat.getColor(this, R.color.option_d_rose)
-        )
+        optionTextViews = listOf(binding.tvOptA, binding.tvOptB, binding.tvOptC, binding.tvOptD)
+        defaultCardColors = List(4) { ContextCompat.getColor(this, R.color.surface_white) }
 
         optionCards.forEachIndexed { cardPos, card ->
             card.setOnClickListener { onOptionCardClicked(cardPos) }
         }
 
         binding.btnActionBottom.setOnClickListener {
-            if (isLockedForFeedback) {
+            val retry = retryAction
+            if (retry != null) {
+                retryAction = null
+                retry()
+            } else if (isLockedForFeedback) {
                 cancelAutoAdvanceAndMoveNext()
             } else {
                 submitCurrentQuestion(isTimeout = false)
@@ -102,35 +116,95 @@ class QuizPlayActivity : AppCompatActivity() {
         loadQuestions()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (roomPin.isNotEmpty() && !roomClosedNotified) {
+            handler.removeCallbacks(sessionCheckRunnable)
+            handler.postDelayed(sessionCheckRunnable, 5000)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(sessionCheckRunnable)
+    }
+
+    private fun checkRoomStillOpen() {
+        RetrofitClient.getApi(this).getSessionStatus(roomPin)
+            .enqueue(object : Callback<SessionStatusDTO> {
+                override fun onResponse(call: Call<SessionStatusDTO>, response: Response<SessionStatusDTO>) {
+                    if (isDestroyed || isFinishing || isSubmittingFinal || roomClosedNotified) return
+                    val session = response.body()?.session ?: return
+                    if (!session.active || session.status == "FINISHED") {
+                        notifyRoomClosed()
+                    }
+                }
+
+                override fun onFailure(call: Call<SessionStatusDTO>, t: Throwable) {
+                }
+            })
+    }
+
+    private fun notifyRoomClosed() {
+        if (roomClosedNotified || isFinishing || isDestroyed) return
+        roomClosedNotified = true
+        questionTimer?.cancel()
+        autoAdvanceRunnable?.let { handler.removeCallbacks(it) }
+        handler.removeCallbacks(sessionCheckRunnable)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Phòng thi đã đóng")
+            .setMessage("Giáo viên đã kết thúc phòng thi này.")
+            .setCancelable(false)
+            .setPositiveButton("Đóng") { _, _ -> finish() }
+            .show()
+    }
+
     private fun loadQuestions() {
         RetrofitClient.getApi(this).getQuestions(roomPin)
             .enqueue(object : Callback<List<QuestionDTO>> {
                 override fun onResponse(call: Call<List<QuestionDTO>>, response: Response<List<QuestionDTO>>) {
+                    if (isDestroyed || isFinishing) return
                     val list = response.body()
                     if (response.isSuccessful && !list.isNullOrEmpty()) {
                         questions = list
                         currentIndex = 0
                         showQuestion(questions[0])
                     } else {
-                        Toast.makeText(this@QuizPlayActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
-                        finish()
+                        showLoadQuestionsError(RetrofitClient.parseError(response))
                     }
                 }
 
                 override fun onFailure(call: Call<List<QuestionDTO>>, t: Throwable) {
-                    Toast.makeText(this@QuizPlayActivity, "Lỗi tải câu hỏi: ${t.localizedMessage}", Toast.LENGTH_LONG).show()
-                    finish()
+                    if (isDestroyed || isFinishing) return
+                    showLoadQuestionsError("Lỗi tải câu hỏi: ${t.localizedMessage}")
                 }
             })
+    }
+
+    private fun showLoadQuestionsError(message: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Không tải được câu hỏi")
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton("Thử lại") { _, _ -> loadQuestions() }
+            .setNegativeButton("Quay lại") { _, _ -> finish() }
+            .show()
     }
 
     private fun activeQuestion(): QuestionDTO =
         if (isRedemptionMode && redemptionQuestion != null) redemptionQuestion!! else questions[currentIndex]
 
+    private fun optionTextFor(q: QuestionDTO, cardPos: Int, prefix: String = ""): String {
+        val origIdx = displayedOrder[cardPos]
+        return "$prefix${optionLabels[cardPos]}. ${q.options.getOrElse(origIdx) { "" }}"
+    }
+
     private fun showQuestion(q: QuestionDTO) {
         isLockedForFeedback = false
+        retryAction = null
         selectedOriginalIndices.clear()
         binding.cardFeedback.visibility = View.GONE
+        binding.scrollQuizContent.scrollTo(0, 0)
 
         if (isRedemptionMode) {
             binding.tvQuestionProgress.text = "Gỡ điểm!"
@@ -145,20 +219,27 @@ class QuizPlayActivity : AppCompatActivity() {
         binding.tvQuestionContent.text = q.content
 
         displayedOrder = if (shuffleOptions) listOf(0, 1, 2, 3).shuffled() else listOf(0, 1, 2, 3)
-        val labels = listOf("A", "B", "C", "D")
-        val textViews = listOf(binding.tvOptA, binding.tvOptB, binding.tvOptC, binding.tvOptD)
+
+        val defaultStrokeColor = ContextCompat.getColor(this, R.color.border_light)
+        val defaultTextColor = ContextCompat.getColor(this, R.color.text_primary)
+        val defaultStrokeWidth = (1.5f * resources.displayMetrics.density).toInt()
 
         for (pos in 0..3) {
-            val origIdx = displayedOrder[pos]
-            textViews[pos].text = "${labels[pos]}. ${q.options.getOrElse(origIdx) { "" }}"
+            optionTextViews[pos].text = optionTextFor(q, pos)
+            optionTextViews[pos].setTextColor(defaultTextColor)
             optionCards[pos].setCardBackgroundColor(defaultCardColors[pos])
-            optionCards[pos].strokeWidth = 0
+            optionCards[pos].strokeColor = defaultStrokeColor
+            optionCards[pos].strokeWidth = defaultStrokeWidth
+            optionCards[pos].alpha = 1f
         }
 
+        binding.btnActionBottom.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary_purple))
+        binding.btnActionBottom.isEnabled = true
         binding.btnActionBottom.text = "Xác nhận đáp án"
         binding.btnActionBottom.visibility = if (isMultiple) View.VISIBLE else View.GONE
 
-        startQuestionTimer(q.timeLimitSeconds.coerceAtLeast(10))
+        startQuestionTimer(q.timeLimitSeconds.coerceAtLeast(5))
     }
 
     private fun startQuestionTimer(seconds: Int) {
@@ -179,31 +260,43 @@ class QuizPlayActivity : AppCompatActivity() {
     }
 
     private fun onOptionCardClicked(cardPos: Int) {
-        if (isLockedForFeedback) return
+        if (questions.isEmpty() || isLockedForFeedback || roomClosedNotified) return
         val q = activeQuestion()
         val origIdx = displayedOrder[cardPos]
         val isMultiple = "MULTIPLE".equals(q.questionType, ignoreCase = true)
 
+        val selectedBg = ContextCompat.getColor(this, R.color.primary_purple_soft)
+        val selectedStroke = ContextCompat.getColor(this, R.color.primary_purple)
+        val defaultStrokeColor = ContextCompat.getColor(this, R.color.border_light)
+        val defaultStrokeWidth = (1.5f * resources.displayMetrics.density).toInt()
+        val selectedStrokeWidth = (2.5f * resources.displayMetrics.density).toInt()
+
         if (isMultiple) {
             if (selectedOriginalIndices.contains(origIdx)) {
                 selectedOriginalIndices.remove(origIdx)
-                optionCards[cardPos].strokeWidth = 0
+                optionCards[cardPos].setCardBackgroundColor(defaultCardColors[cardPos])
+                optionCards[cardPos].strokeColor = defaultStrokeColor
+                optionCards[cardPos].strokeWidth = defaultStrokeWidth
+                optionTextViews[cardPos].text = optionTextFor(q, cardPos)
             } else {
                 selectedOriginalIndices.add(origIdx)
-                optionCards[cardPos].strokeWidth = 8
-                optionCards[cardPos].strokeColor = Color.parseColor("#1E1B4B")
+                optionCards[cardPos].setCardBackgroundColor(selectedBg)
+                optionCards[cardPos].strokeColor = selectedStroke
+                optionCards[cardPos].strokeWidth = selectedStrokeWidth
+                optionTextViews[cardPos].text = optionTextFor(q, cardPos, prefix = "✓ ")
             }
         } else {
             selectedOriginalIndices.clear()
             selectedOriginalIndices.add(origIdx)
-            optionCards[cardPos].strokeWidth = 8
-            optionCards[cardPos].strokeColor = Color.parseColor("#1E1B4B")
+            optionCards[cardPos].setCardBackgroundColor(selectedBg)
+            optionCards[cardPos].strokeColor = selectedStroke
+            optionCards[cardPos].strokeWidth = selectedStrokeWidth
             submitCurrentQuestion(isTimeout = false)
         }
     }
 
     private fun submitCurrentQuestion(isTimeout: Boolean) {
-        if (isLockedForFeedback) return
+        if (isLockedForFeedback || roomClosedNotified) return
         isLockedForFeedback = true
         questionTimer?.cancel()
 
@@ -212,26 +305,50 @@ class QuizPlayActivity : AppCompatActivity() {
         val req = SubmitAnswerRequest(
             studentId = studentId,
             questionId = q.id,
-            selectedIndices = selectedOriginalIndices.toList(),
+            selectedIndices = selectedOriginalIndices.toList().sorted(),
             timeSpentMs = elapsedMs,
             isRedemption = isRedemptionMode
         )
 
+        sendAnswer(q, req, isTimeout)
+    }
+
+    private fun sendAnswer(q: QuestionDTO, req: SubmitAnswerRequest, isTimeout: Boolean) {
+        binding.btnActionBottom.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary_purple))
+        binding.btnActionBottom.isEnabled = false
+        binding.btnActionBottom.visibility = View.VISIBLE
+        binding.btnActionBottom.text = "Đang gửi…"
         RetrofitClient.getApi(this).submitAnswer(roomPin, req)
             .enqueue(object : Callback<AnswerFeedbackDTO> {
                 override fun onResponse(call: Call<AnswerFeedbackDTO>, response: Response<AnswerFeedbackDTO>) {
+                    if (isDestroyed || isFinishing || roomClosedNotified) return
                     val fb = response.body()
                     if (response.isSuccessful && fb != null) {
                         applyInstantFeedback(q, fb, isTimeout)
                     } else {
-                        moveNextOrFinish()
+                        offerRetry("Chưa xác nhận được đáp án") { sendAnswer(q, req, isTimeout) }
                     }
                 }
 
                 override fun onFailure(call: Call<AnswerFeedbackDTO>, t: Throwable) {
-                    moveNextOrFinish()
+                    if (!isDestroyed && !isFinishing && !roomClosedNotified) {
+                        offerRetry("Chưa xác nhận được đáp án") { sendAnswer(q, req, isTimeout) }
+                    }
                 }
             })
+    }
+
+    private fun offerRetry(message: String, action: () -> Unit) {
+        retryAction = action
+        binding.btnActionBottom.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(this@QuizPlayActivity, R.color.status_error)
+            )
+            visibility = View.VISIBLE
+            isEnabled = true
+            text = "$message · Thử lại"
+        }
     }
 
     private fun applyInstantFeedback(q: QuestionDTO, fb: AnswerFeedbackDTO, isTimeout: Boolean) {
@@ -259,8 +376,16 @@ class QuizPlayActivity : AppCompatActivity() {
                 val isSelectedOpt = selectedOriginalIndices.contains(origIdx)
                 if (isCorrectOpt) {
                     optionCards[pos].setCardBackgroundColor(green)
+                    optionCards[pos].strokeColor = green
+                    optionTextViews[pos].setTextColor(Color.WHITE)
+                    optionTextViews[pos].text = optionTextFor(q, pos, prefix = "✓ ")
                 } else if (isSelectedOpt) {
                     optionCards[pos].setCardBackgroundColor(red)
+                    optionCards[pos].strokeColor = red
+                    optionTextViews[pos].setTextColor(Color.WHITE)
+                    optionTextViews[pos].text = optionTextFor(q, pos, prefix = "✕ ")
+                } else {
+                    optionCards[pos].alpha = 0.65f
                 }
             }
 
@@ -268,21 +393,28 @@ class QuizPlayActivity : AppCompatActivity() {
             binding.cardFeedback.strokeColor = if (fb.correct) green else red
             binding.tvFeedbackTitle.setTextColor(if (fb.correct) green else red)
             binding.tvFeedbackTitle.text = when {
-                fb.correct && fb.currentStreak >= 2 -> "Chính xác! +${fb.pointsEarned} đ (🔥 Streak x${fb.currentStreak})"
-                fb.correct -> "Chính xác! +${fb.pointsEarned} đ"
-                isTimeout -> "Hết giờ! +0 đ"
-                else -> "Chưa đúng! +0 đ"
+                fb.correct && fb.currentStreak >= 2 -> "✓ Chính xác! +${fb.pointsEarned} đ (🔥 Streak x${fb.currentStreak})"
+                fb.correct -> "✓ Chính xác! +${fb.pointsEarned} đ"
+                isTimeout -> "⏱ Hết giờ! +0 đ"
+                else -> "✕ Chưa đúng! +0 đ"
             }
-            binding.tvFeedbackExplanation.text =
-                if (!fb.explanation.isNullOrBlank()) "Giải thích: ${fb.explanation}" else ""
+            if (!fb.explanation.isNullOrBlank()) {
+                binding.tvFeedbackExplanation.visibility = View.VISIBLE
+                binding.tvFeedbackExplanation.text = "Giải thích: ${fb.explanation}"
+            } else {
+                binding.tvFeedbackExplanation.visibility = View.GONE
+                binding.tvFeedbackExplanation.text = ""
+            }
         } else {
             binding.cardFeedback.visibility = View.VISIBLE
             binding.cardFeedback.strokeColor = ContextCompat.getColor(this, R.color.primary_purple)
             binding.tvFeedbackTitle.setTextColor(ContextCompat.getColor(this, R.color.primary_purple))
             binding.tvFeedbackTitle.text = "Đã ghi nhận đáp án (+${fb.pointsEarned} đ)"
+            binding.tvFeedbackExplanation.visibility = View.GONE
             binding.tvFeedbackExplanation.text = ""
         }
 
+        binding.btnActionBottom.isEnabled = true
         binding.btnActionBottom.text = "Câu tiếp theo"
         binding.btnActionBottom.visibility = View.VISIBLE
 
@@ -298,6 +430,7 @@ class QuizPlayActivity : AppCompatActivity() {
     }
 
     private fun moveNextOrFinish() {
+        if (roomClosedNotified || isFinishing || isDestroyed) return
         if (isRedemptionMode) {
             redemptionDone = true
             isRedemptionMode = false
@@ -341,14 +474,20 @@ class QuizPlayActivity : AppCompatActivity() {
     }
 
     private fun finalizeExam() {
-        if (isSubmittingFinal) return
+        if (isSubmittingFinal || roomClosedNotified) return
         isSubmittingFinal = true
+        binding.btnActionBottom.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary_purple))
+        binding.btnActionBottom.isEnabled = false
+        binding.btnActionBottom.text = "Đang nộp bài…"
         questionTimer?.cancel()
+        handler.removeCallbacks(sessionCheckRunnable)
 
         val req = SubmitExamRequest(studentId = studentId, answers = emptyMap())
         RetrofitClient.getApi(this).submitExam(roomPin, req)
             .enqueue(object : Callback<ExamResultDTO> {
                 override fun onResponse(call: Call<ExamResultDTO>, response: Response<ExamResultDTO>) {
+                    if (isDestroyed || isFinishing) return
                     val result = response.body()
                     if (response.isSuccessful && result != null) {
                         val intent = Intent(this@QuizPlayActivity, QuizResultActivity::class.java).apply {
@@ -364,12 +503,15 @@ class QuizPlayActivity : AppCompatActivity() {
                         finish()
                     } else {
                         isSubmittingFinal = false
+                        offerRetry("Chưa xác nhận nộp bài", ::finalizeExam)
                         Toast.makeText(this@QuizPlayActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
                     }
                 }
 
                 override fun onFailure(call: Call<ExamResultDTO>, t: Throwable) {
+                    if (isDestroyed || isFinishing) return
                     isSubmittingFinal = false
+                    offerRetry("Chưa xác nhận nộp bài", ::finalizeExam)
                     Toast.makeText(this@QuizPlayActivity, "Lỗi nộp bài: ${t.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             })
@@ -401,6 +543,7 @@ class QuizPlayActivity : AppCompatActivity() {
     override fun onDestroy() {
         questionTimer?.cancel()
         autoAdvanceRunnable?.let { handler.removeCallbacks(it) }
+        handler.removeCallbacks(sessionCheckRunnable)
         super.onDestroy()
     }
 }

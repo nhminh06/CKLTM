@@ -77,9 +77,12 @@ class StudentLobbyActivity : AppCompatActivity() {
                     val session = statusDto.session
                     val participants = statusDto.participants
                     binding.tvLobbyCount.text = "Bạn bè trong phòng (${participants.size})"
-                    adapter.submitList(participants.map {
-                        ExamResultDTO(it.studentName, it.score, it.totalQuestions, 0.0, "", it.gamePoints, it.maxStreak)
-                    })
+                    adapter.submitList(
+                        participants.map {
+                            ExamResultDTO(it.studentName, it.score, it.totalQuestions, 0.0, "", it.gamePoints, it.maxStreak)
+                        },
+                        hideScore = true
+                    )
 
                     if (session.status == "PLAYING" && !launchedQuiz) {
                         launchedQuiz = true

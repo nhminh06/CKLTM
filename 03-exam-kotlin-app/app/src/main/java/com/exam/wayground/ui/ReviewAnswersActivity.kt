@@ -2,8 +2,8 @@ package com.exam.wayground.ui
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -14,6 +14,7 @@ import com.exam.wayground.data.network.RetrofitClient
 import com.exam.wayground.databinding.ActivityReviewAnswersBinding
 import com.exam.wayground.databinding.ItemReviewQuestionBinding
 import com.exam.wayground.utils.SessionManager
+import com.google.android.material.snackbar.Snackbar
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -26,33 +27,64 @@ class ReviewAnswersActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReviewAnswersBinding
     private lateinit var adapter: ReviewAdapter
+    private var roomPin: String = ""
+    private var studentId: Int = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityReviewAnswersBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val roomPin = intent.getStringExtra(EXTRA_ROOM_PIN).orEmpty()
-        val studentId = SessionManager.getUser(this)?.id ?: return
+        binding.btnBackReview.setOnClickListener { finish() }
+
+        roomPin = intent.getStringExtra(EXTRA_ROOM_PIN).orEmpty()
+        studentId = SessionManager.getUser(this)?.id ?: run {
+            finish()
+            return
+        }
 
         adapter = ReviewAdapter()
         binding.rvReview.layoutManager = LinearLayoutManager(this)
         binding.rvReview.adapter = adapter
 
+        if (roomPin.isBlank()) {
+            binding.tvEmptyReview.visibility = View.VISIBLE
+            return
+        }
+
+        loadReview()
+    }
+
+    private fun loadReview() {
+        binding.pbReviewLoading.visibility = View.VISIBLE
+        binding.tvEmptyReview.visibility = View.GONE
         RetrofitClient.getApi(this).getStudentReview(roomPin, studentId)
             .enqueue(object : Callback<List<QuestionReviewDTO>> {
                 override fun onResponse(call: Call<List<QuestionReviewDTO>>, response: Response<List<QuestionReviewDTO>>) {
+                    if (isDestroyed || isFinishing) return
+                    binding.pbReviewLoading.visibility = View.GONE
                     if (response.isSuccessful) {
-                        adapter.submitList(response.body().orEmpty())
+                        val items = response.body().orEmpty()
+                        adapter.submitList(items)
+                        binding.tvEmptyReview.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
                     } else {
-                        Toast.makeText(this@ReviewAnswersActivity, RetrofitClient.parseError(response), Toast.LENGTH_SHORT).show()
+                        showRetry(RetrofitClient.parseError(response))
                     }
                 }
 
                 override fun onFailure(call: Call<List<QuestionReviewDTO>>, t: Throwable) {
-                    Toast.makeText(this@ReviewAnswersActivity, "Lỗi tải chi tiết bài làm", Toast.LENGTH_SHORT).show()
+                    if (isDestroyed || isFinishing) return
+                    binding.pbReviewLoading.visibility = View.GONE
+                    showRetry("Lỗi tải chi tiết bài làm")
                 }
             })
+    }
+
+    private fun showRetry(message: String) {
+        if (isFinishing || isDestroyed) return
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
+            .setAction("Thử lại") { loadReview() }
+            .show()
     }
 
     class ReviewAdapter : RecyclerView.Adapter<ReviewAdapter.ReviewVH>() {
@@ -80,7 +112,7 @@ class ReviewAnswersActivity : AppCompatActivity() {
 
             fun bind(item: QuestionReviewDTO, pos: Int) {
                 val ctx = b.root.context
-                b.tvReviewStatus.text = "Câu ${pos + 1} • ${if (item.correct) "Chính xác" else "Chưa đúng"}"
+                b.tvReviewStatus.text = "Câu ${pos + 1} • ${if (item.correct) "✓ Chính xác" else "✕ Chưa đúng"}"
                 b.tvReviewStatus.setTextColor(
                     ContextCompat.getColor(ctx, if (item.correct) R.color.status_success else R.color.status_error)
                 )
@@ -99,8 +131,13 @@ class ReviewAnswersActivity : AppCompatActivity() {
 
                 b.tvReviewChosen.text = "Bạn chọn: $chosenText"
                 b.tvReviewCorrect.text = "Đáp án đúng: $correctText"
-                b.tvReviewExplanation.text =
-                    if (!item.explanation.isNullOrBlank()) "Giải thích: ${item.explanation}" else ""
+                if (!item.explanation.isNullOrBlank()) {
+                    b.tvReviewExplanation.visibility = View.VISIBLE
+                    b.tvReviewExplanation.text = "Giải thích: ${item.explanation}"
+                } else {
+                    b.tvReviewExplanation.visibility = View.GONE
+                    b.tvReviewExplanation.text = ""
+                }
             }
         }
     }

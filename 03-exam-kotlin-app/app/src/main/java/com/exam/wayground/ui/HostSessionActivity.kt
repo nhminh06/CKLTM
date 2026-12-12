@@ -11,8 +11,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.exam.wayground.data.model.*
 import com.exam.wayground.data.network.RetrofitClient
 import com.exam.wayground.databinding.ActivityHostSessionBinding
+import com.exam.wayground.utils.ExcelFileHelper
 import com.exam.wayground.utils.ServerConfigManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
@@ -52,6 +54,7 @@ class HostSessionActivity : AppCompatActivity() {
         roomPin = intent.getStringExtra(EXTRA_ROOM_PIN).orEmpty()
         val quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE).orEmpty()
 
+        binding.btnBackHostSession.setOnClickListener { finish() }
         binding.tvHostQuizTitle.text = quizTitle
         binding.tvRoomPin.text = roomPin
 
@@ -62,7 +65,19 @@ class HostSessionActivity : AppCompatActivity() {
         generateQrWithLanIp()
 
         binding.btnStartSession.setOnClickListener { startSession() }
-        binding.btnCloseSession.setOnClickListener { closeSession() }
+        binding.btnCloseSession.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Kết thúc phòng thi?")
+                .setMessage("Học sinh sẽ không thể tiếp tục làm bài trong phòng này.")
+                .setNegativeButton("Quay lại", null)
+                .setPositiveButton("Kết thúc") { _, _ -> closeSession() }
+                .show()
+        }
+        binding.tvRoomPin.setOnClickListener {
+            val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("PIN", roomPin))
+            Toast.makeText(this, "Đã sao chép mã PIN", Toast.LENGTH_SHORT).show()
+        }
         binding.btnExportExcel.setOnClickListener { exportResultsExcel() }
     }
 
@@ -79,6 +94,7 @@ class HostSessionActivity : AppCompatActivity() {
     private fun generateQrWithLanIp() {
         RetrofitClient.getApi(this).health().enqueue(object : Callback<HealthResponse> {
             override fun onResponse(call: Call<HealthResponse>, response: Response<HealthResponse>) {
+                if (isDestroyed || isFinishing) return
                 val lanIp = response.body()?.lanIp
                 val serverUrl = if (!lanIp.isNullOrBlank()) {
                     "http://$lanIp:8080"
@@ -89,6 +105,7 @@ class HostSessionActivity : AppCompatActivity() {
             }
 
             override fun onFailure(call: Call<HealthResponse>, t: Throwable) {
+                if (isDestroyed || isFinishing) return
                 val fallback = ServerConfigManager.getBaseUrl(this@HostSessionActivity).removeSuffix("/")
                 renderQr(fallback)
             }
@@ -109,10 +126,17 @@ class HostSessionActivity : AppCompatActivity() {
         RetrofitClient.getApi(this).getSessionStatus(roomPin)
             .enqueue(object : Callback<SessionStatusDTO> {
                 override fun onResponse(call: Call<SessionStatusDTO>, response: Response<SessionStatusDTO>) {
+                    if (isDestroyed || isFinishing) return
                     val statusDto = response.body() ?: return
                     currentStatus = statusDto.session.status
                     val participants = statusDto.participants
-                    binding.tvParticipantCount.text = "Sĩ số (${participants.size}) • Trạng thái: $currentStatus"
+                    val statusLabel = when (currentStatus) {
+                        "WAITING" -> "Đang chờ"
+                        "PLAYING" -> "Đang thi"
+                        "FINISHED" -> "Đã kết thúc"
+                        else -> currentStatus
+                    }
+                    binding.tvParticipantCount.text = "Sĩ số (${participants.size}) • $statusLabel"
 
                     val mapped = participants.map {
                         val grade = if (it.totalQuestions > 0) {
@@ -128,7 +152,16 @@ class HostSessionActivity : AppCompatActivity() {
                             maxStreak = it.maxStreak
                         )
                     }
-                    adapter.submitList(mapped)
+                    val statuses = participants.map { p ->
+                        when {
+                            currentStatus == "WAITING" -> "Đang chờ"
+                            currentStatus == "FINISHED" -> "Đã kết thúc"
+                            p.totalQuestions > 0 && p.answeredCount >= p.totalQuestions -> "Đã làm xong"
+                            p.answeredCount > 0 -> "Đang làm (${p.answeredCount}/${p.totalQuestions})"
+                            else -> "Đang làm"
+                        }
+                    }
+                    adapter.submitList(mapped, statuses)
                 }
 
                 override fun onFailure(call: Call<SessionStatusDTO>, t: Throwable) {
@@ -146,6 +179,7 @@ class HostSessionActivity : AppCompatActivity() {
         RetrofitClient.getApi(this).startSession(roomPin, req)
             .enqueue(object : Callback<SessionDTO> {
                 override fun onResponse(call: Call<SessionDTO>, response: Response<SessionDTO>) {
+                    if (isDestroyed || isFinishing) return
                     if (response.isSuccessful) {
                         currentStatus = "PLAYING"
                         binding.cardLobbySettings.visibility = View.GONE
@@ -158,6 +192,7 @@ class HostSessionActivity : AppCompatActivity() {
                 }
 
                 override fun onFailure(call: Call<SessionDTO>, t: Throwable) {
+                    if (isDestroyed || isFinishing) return
                     binding.btnStartSession.isEnabled = true
                     Toast.makeText(this@HostSessionActivity, "Lỗi bắt đầu phòng", Toast.LENGTH_SHORT).show()
                 }
@@ -165,8 +200,15 @@ class HostSessionActivity : AppCompatActivity() {
     }
 
     private fun closeSession() {
+        binding.btnCloseSession.isEnabled = false
         RetrofitClient.getApi(this).closeSession(roomPin).enqueue(object : Callback<Map<String, Boolean>> {
             override fun onResponse(call: Call<Map<String, Boolean>>, response: Response<Map<String, Boolean>>) {
+                if (isDestroyed || isFinishing) return
+                binding.btnCloseSession.isEnabled = true
+                if (!response.isSuccessful) {
+                    Toast.makeText(this@HostSessionActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
+                    return
+                }
                 currentStatus = "FINISHED"
                 binding.cardLobbySettings.visibility = View.GONE
                 binding.btnCloseSession.visibility = View.GONE
@@ -174,6 +216,8 @@ class HostSessionActivity : AppCompatActivity() {
             }
 
             override fun onFailure(call: Call<Map<String, Boolean>>, t: Throwable) {
+                if (isDestroyed || isFinishing) return
+                binding.btnCloseSession.isEnabled = true
                 Toast.makeText(this@HostSessionActivity, "Lỗi kết thúc phòng", Toast.LENGTH_SHORT).show()
             }
         })
@@ -182,38 +226,60 @@ class HostSessionActivity : AppCompatActivity() {
     private fun loadAnalytics() {
         RetrofitClient.getApi(this).getAnalytics(roomPin).enqueue(object : Callback<SessionAnalyticsDTO> {
             override fun onResponse(call: Call<SessionAnalyticsDTO>, response: Response<SessionAnalyticsDTO>) {
-                val analytics = response.body() ?: return
-                binding.cardAnalytics.visibility = View.VISIBLE
-                binding.tvClassAccuracy.text = "Tỷ lệ chính xác chung của lớp: ${analytics.classAccuracyPercent}%"
-                binding.tvToughQuestion.text =
-                    "Câu hỏi khó nhất (Sai ${analytics.toughQuestionWrongRate}%):\n${analytics.toughQuestionContent}"
-                adapter.submitList(analytics.leaderboard)
+                if (isDestroyed || isFinishing) return
+                val analytics = response.body()
+                if (response.isSuccessful && analytics != null) {
+                    binding.cardAnalytics.visibility = View.VISIBLE
+                    binding.tvClassAccuracy.text = "Tỷ lệ chính xác chung của lớp: ${analytics.classAccuracyPercent}%"
+                    binding.tvToughQuestion.text =
+                        "Câu hỏi khó nhất (Sai ${analytics.toughQuestionWrongRate}%):\n${analytics.toughQuestionContent}"
+                    adapter.submitList(analytics.leaderboard)
+                } else {
+                    showAnalyticsRetry(RetrofitClient.parseError(response))
+                }
             }
 
             override fun onFailure(call: Call<SessionAnalyticsDTO>, t: Throwable) {
+                if (isDestroyed || isFinishing) return
+                showAnalyticsRetry("Không tải được thống kê lớp học")
             }
         })
     }
 
+    private fun showAnalyticsRetry(message: String) {
+        if (isFinishing || isDestroyed) return
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
+            .setAction("Thử lại") { loadAnalytics() }
+            .show()
+    }
+
     private fun exportResultsExcel() {
+        binding.btnExportExcel.isEnabled = false
+        binding.btnExportExcel.text = "Đang xuất Excel…"
         RetrofitClient.getApi(this).exportExcel(roomPin).enqueue(object : Callback<ResponseBody> {
             override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+                if (isDestroyed || isFinishing) return
+                binding.btnExportExcel.isEnabled = true
+                binding.btnExportExcel.text = "Xuất Excel kết quả (.xlsx)"
                 val body = response.body()
                 if (response.isSuccessful && body != null) {
                     val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
                     val file = File(dir, "NodeQuiz_KetQua_$roomPin.xlsx")
                     file.writeBytes(body.bytes())
-                    MaterialAlertDialogBuilder(this@HostSessionActivity)
-                        .setTitle("Đã xuất báo cáo Excel")
-                        .setMessage("File kết quả đã được lưu tại:\n${file.absolutePath}")
-                        .setPositiveButton("OK", null)
-                        .show()
+                    ExcelFileHelper.showSavedFileDialog(
+                        this@HostSessionActivity,
+                        "Đã xuất báo cáo Excel",
+                        file
+                    )
                 } else {
-                    Toast.makeText(this@HostSessionActivity, "Không xuất được file Excel", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HostSessionActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
                 }
             }
 
             override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+                if (isDestroyed || isFinishing) return
+                binding.btnExportExcel.isEnabled = true
+                binding.btnExportExcel.text = "Xuất Excel kết quả (.xlsx)"
                 Toast.makeText(this@HostSessionActivity, "Lỗi xuất Excel: ${t.localizedMessage}", Toast.LENGTH_SHORT).show()
             }
         })

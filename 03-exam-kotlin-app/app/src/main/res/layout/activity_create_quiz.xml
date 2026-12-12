@@ -7,19 +7,49 @@
     android:orientation="vertical"
     android:padding="14dp">
 
-    <TextView
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBackCreateQuiz"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="8dp"
+            android:text="← Quay lại"
+            android:textAllCaps="false" />
+
+        <TextView
+            android:id="@+id/tvCreateQuizTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Tạo bộ đề mới"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/pbCreateQuizLoading"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Tạo bộ đề mới"
-        android:textColor="@color/text_primary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:layout_gravity="center"
+        android:layout_marginVertical="12dp"
+        android:visibility="gone" />
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilQuizTitle"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:hint="Tiêu đề bộ đề">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -81,9 +111,10 @@
             android:id="@+id/btnAddQuestion"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="50dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
+            android:minHeight="50dp"
             android:text="+ Thêm câu hỏi"
             android:textAllCaps="false"
             app:cornerRadius="12dp" />
@@ -91,9 +122,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveQuiz"
             android:layout_width="0dp"
-            android:layout_height="50dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:backgroundTint="@color/primary_purple"
+            android:minHeight="50dp"
             android:text="Lưu bộ đề"
             android:textAllCaps="false"
             app:cornerRadius="12dp" />

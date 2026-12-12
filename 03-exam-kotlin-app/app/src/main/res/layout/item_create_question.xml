@@ -31,13 +31,25 @@
 
             <EditText
                 android:id="@+id/etTimeSec"
-                android:layout_width="90dp"
+                android:layout_width="84dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:hint="Giây"
                 android:inputType="number"
                 android:text="30"
                 android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteQuestion"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="10dp"
+                android:text="Xóa"
+                android:textAllCaps="false"
+                android:textColor="@color/status_error" />
         </LinearLayout>
 
         <EditText

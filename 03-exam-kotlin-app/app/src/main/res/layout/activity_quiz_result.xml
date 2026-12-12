@@ -7,6 +7,35 @@
     android:orientation="vertical"
     android:padding="18dp">
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBackResult"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="8dp"
+            android:text="← Quay lại"
+            android:textAllCaps="false" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Kết quả bài thi"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -35,19 +64,31 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="10.00"
+                android:text="10.00 / 10"
                 android:textColor="@android:color/white"
-                android:textSize="44sp"
+                android:textSize="38sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvResultScore"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="Đúng 10/10 câu"
+                android:textColor="@android:color/white"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvResultGameMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Đúng 10 / 10 câu • 0 điểm Game • 🔥 0"
+                android:gravity="center"
+                android:text="Điểm trò chơi: 0 đ • 🔥 Chuỗi tốt nhất: 0"
                 android:textColor="#EDE9FE"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -55,8 +96,9 @@
         android:id="@+id/btnReviewAnswers"
         style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:minHeight="48dp"
         android:text="Xem lại bài làm &amp; giải thích"
         android:textAllCaps="false"
         app:cornerRadius="12dp" />
@@ -71,6 +113,24 @@
         android:textSize="15sp"
         android:textStyle="bold" />
 
+    <ProgressBar
+        android:id="@+id/pbResultLeaderboard"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginVertical="12dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvEmptyLeaderboard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="Chưa có dữ liệu bảng xếp hạng."
+        android:textColor="@color/text_secondary"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvResultLeaderboard"
         android:layout_width="match_parent"
@@ -80,9 +140,10 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBackHome"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:backgroundTint="@color/primary_purple"
+        android:minHeight="52dp"
         android:text="Về trang chủ"
         android:textAllCaps="false"
         android:textSize="16sp"

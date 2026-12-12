@@ -78,7 +78,8 @@ data class ExamResultDTO(
     val gradeScale10: Double,
     val submittedAt: String,
     val gamePoints: Int = 0,
-    val maxStreak: Int = 0
+    val maxStreak: Int = 0,
+    val roomPin: String? = null
 )
 
 data class QuestionReviewDTO(
