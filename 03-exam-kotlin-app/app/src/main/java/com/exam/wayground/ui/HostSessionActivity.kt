@@ -274,14 +274,29 @@ class HostSessionActivity : AppCompatActivity() {
                 binding.btnExportExcel.text = "Xuất Excel kết quả (.xlsx)"
                 val body = response.body()
                 if (response.isSuccessful && body != null) {
-                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                    val file = File(dir, "NodeQuiz_KetQua_$roomPin.xlsx")
-                    file.writeBytes(body.bytes())
-                    ExcelFileHelper.showSavedFileDialog(
-                        this@HostSessionActivity,
-                        "Đã xuất báo cáo Excel",
-                        file
-                    )
+                    Thread {
+                        try {
+                            val bytes = body.bytes()
+                            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                            val file = File(dir, "NodeQuiz_KetQua_$roomPin.xlsx")
+                            file.writeBytes(bytes)
+                            runOnUiThread {
+                                if (!isDestroyed && !isFinishing) {
+                                    ExcelFileHelper.showSavedFileDialog(
+                                        this@HostSessionActivity,
+                                        "Đã xuất báo cáo Excel",
+                                        file
+                                    )
+                                }
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                if (!isDestroyed && !isFinishing) {
+                                    Toast.makeText(this@HostSessionActivity, "Lỗi lưu file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    }.start()
                 } else {
                     Toast.makeText(this@HostSessionActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
                 }

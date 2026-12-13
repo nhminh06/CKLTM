@@ -45,10 +45,18 @@ class QuizResultActivity : AppCompatActivity() {
 
         binding.btnBackResult.setOnClickListener { finish() }
 
+        val perQuestionPoint = if (total > 0) 10.0 / total else 0.0
+        val computedGrade = if (total > 0) (score * 10.0 / total) else grade
+
         binding.tvResultStudent.text = studentName
-        binding.tvResultGrade.text = String.format(Locale.US, "%.2f / 10", grade)
+        binding.tvResultGrade.text = String.format(Locale.US, "%.2f / 10", computedGrade)
         binding.tvResultScore.text = "Đúng $score/$total câu"
-        binding.tvResultGameMeta.text = "Điểm trò chơi: $gamePoints đ • 🔥 Chuỗi tốt nhất: $maxStreak"
+        binding.tvResultGameMeta.text = String.format(
+            Locale.US,
+            "Chia đều 10đ: %.2f đ/câu • 🔥 Chuỗi đúng tốt nhất: %d",
+            perQuestionPoint,
+            maxStreak
+        )
 
         adapter = LeaderboardAdapter()
         binding.rvResultLeaderboard.layoutManager = LinearLayoutManager(this)

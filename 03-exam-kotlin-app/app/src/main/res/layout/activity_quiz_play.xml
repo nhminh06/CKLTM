@@ -63,7 +63,7 @@
             android:background="@color/primary_purple_soft"
             android:paddingHorizontal="10dp"
             android:paddingVertical="6dp"
-            android:text="0 đ"
+            android:text="Đã làm: 0/0"
             android:textColor="@color/primary_purple"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -88,6 +88,20 @@
         android:layout_marginTop="8dp"
         app:indicatorColor="@color/primary_purple"
         app:trackCornerRadius="4dp" />
+
+    <!-- Answered Questions Palette -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/llQuestionPalette"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <!-- Question + Options + Feedback inside ScrollView -->
     <ScrollView
@@ -267,18 +281,62 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Action -->
+    <!-- Bottom Navigation & Actions -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnActionBottom"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:backgroundTint="@color/primary_purple"
-        android:minHeight="50dp"
+        android:minHeight="46dp"
         android:text="Xác nhận đáp án"
         android:textAllCaps="false"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold"
         android:visibility="gone"
         app:cornerRadius="12dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrevQuestion"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="← "
+            android:textAllCaps="false"
+            android:textSize="13sp"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNextQuestion"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text=" →"
+            android:textAllCaps="false"
+            android:textSize="13sp"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSubmitExam"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/primary_purple"
+            android:text="Nộp bài"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
+    </LinearLayout>
 </LinearLayout>

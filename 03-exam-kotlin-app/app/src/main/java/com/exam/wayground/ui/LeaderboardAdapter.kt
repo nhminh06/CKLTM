@@ -62,11 +62,12 @@ class LeaderboardAdapter : RecyclerView.Adapter<LeaderboardAdapter.LeaderVH>() {
             if (hideScore) {
                 binding.tvScore.text = "Sẵn sàng"
             } else {
+                val grade10 = if (item.totalQuestions > 0) item.score * 10.0 / item.totalQuestions else item.gradeScale10
                 val streakPart = if (item.maxStreak >= 2) " • 🔥${item.maxStreak}" else ""
                 binding.tvScore.text = String.format(
                     Locale.US,
-                    "%d đ (%d/%d)%s",
-                    item.gamePoints,
+                    "%.2f/10 (%d/%d)%s",
+                    grade10,
                     item.score,
                     item.totalQuestions,
                     streakPart

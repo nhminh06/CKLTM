@@ -92,6 +92,7 @@ class StudentLobbyActivity : AppCompatActivity() {
                             putExtra(QuizPlayActivity.EXTRA_TIME_LIMIT, session.timeLimitMinutes)
                             putExtra(QuizPlayActivity.EXTRA_SHUFFLE_OPTIONS, session.shuffleOptions)
                             putExtra(QuizPlayActivity.EXTRA_SHOW_ANSWERS, session.showAnswers)
+                            putExtra(QuizPlayActivity.EXTRA_NO_TIMER, binding.swNoTimer.isChecked)
                         }
                         startActivity(intent)
                         finish()

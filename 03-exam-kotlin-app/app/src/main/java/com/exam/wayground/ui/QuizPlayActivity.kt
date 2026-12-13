@@ -35,6 +35,7 @@ class QuizPlayActivity : AppCompatActivity() {
         const val EXTRA_TIME_LIMIT = "extra_time_limit"
         const val EXTRA_SHUFFLE_OPTIONS = "extra_shuffle_options"
         const val EXTRA_SHOW_ANSWERS = "extra_show_answers"
+        const val EXTRA_NO_TIMER = "extra_no_timer"
     }
 
     private lateinit var binding: ActivityQuizPlayBinding
@@ -42,6 +43,7 @@ class QuizPlayActivity : AppCompatActivity() {
     private var studentId: Int = -1
     private var shuffleOptions: Boolean = false
     private var showAnswers: Boolean = true
+    private var noTimer: Boolean = false
 
     private var questions: List<QuestionDTO> = emptyList()
     private val wrongQuestions = mutableListOf<QuestionDTO>()
@@ -53,6 +55,8 @@ class QuizPlayActivity : AppCompatActivity() {
     // Maps displayed card index (0..3) -> original option index (0..3)
     private var displayedOrder = listOf(0, 1, 2, 3)
     private val selectedOriginalIndices = mutableSetOf<Int>()
+    private val answeredSelections = mutableMapOf<Int, List<Int>>()
+    private val questionOptionOrders = mutableMapOf<Int, List<Int>>()
 
     private var questionTimer: CountDownTimer? = null
     private var questionStartTimeMs: Long = 0L
@@ -91,6 +95,7 @@ class QuizPlayActivity : AppCompatActivity() {
         val quizTitle = intent.getStringExtra(EXTRA_QUIZ_TITLE).orEmpty()
         shuffleOptions = intent.getBooleanExtra(EXTRA_SHUFFLE_OPTIONS, false)
         showAnswers = intent.getBooleanExtra(EXTRA_SHOW_ANSWERS, true)
+        noTimer = intent.getBooleanExtra(EXTRA_NO_TIMER, false)
 
         binding.tvQuizHeaderTitle.text = quizTitle
         optionCards = listOf(binding.cardOptA, binding.cardOptB, binding.cardOptC, binding.cardOptD)
@@ -106,11 +111,37 @@ class QuizPlayActivity : AppCompatActivity() {
             if (retry != null) {
                 retryAction = null
                 retry()
-            } else if (isLockedForFeedback) {
-                cancelAutoAdvanceAndMoveNext()
-            } else {
+            } else if (!isLockedForFeedback) {
                 submitCurrentQuestion(isTimeout = false)
             }
+        }
+
+        binding.btnPrevQuestion.setOnClickListener {
+            if (questions.isNotEmpty() && currentIndex > 0) {
+                autoAdvanceRunnable?.let { handler.removeCallbacks(it) }
+                currentIndex--
+                showQuestion(questions[currentIndex])
+            }
+        }
+
+        binding.btnNextQuestion.setOnClickListener {
+            if (questions.isNotEmpty() && currentIndex < questions.size - 1) {
+                autoAdvanceRunnable?.let { handler.removeCallbacks(it) }
+                currentIndex++
+                showQuestion(questions[currentIndex])
+            }
+        }
+
+        binding.btnSubmitExam.setOnClickListener {
+            if (questions.isEmpty() || isSubmittingFinal) return@setOnClickListener
+            val answered = answeredSelections.size
+            val total = questions.size
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Nộp bài thi")
+                .setMessage("Bạn đã trả lời $answered/$total câu hỏi. Bạn có chắc muốn nộp bài không?")
+                .setPositiveButton("Nộp bài") { _, _ -> finalizeExam() }
+                .setNegativeButton("Làm tiếp", null)
+                .show()
         }
 
         loadQuestions()
@@ -200,46 +231,127 @@ class QuizPlayActivity : AppCompatActivity() {
     }
 
     private fun showQuestion(q: QuestionDTO) {
-        isLockedForFeedback = false
+        autoAdvanceRunnable?.let { handler.removeCallbacks(it) }
+        autoAdvanceRunnable = null
         retryAction = null
         selectedOriginalIndices.clear()
         binding.cardFeedback.visibility = View.GONE
         binding.scrollQuizContent.scrollTo(0, 0)
 
-        if (isRedemptionMode) {
-            binding.tvQuestionProgress.text = "Gỡ điểm!"
-        } else {
-            binding.tvQuestionProgress.text = "Câu ${currentIndex + 1}/${questions.size}"
-            binding.progressQuiz.max = questions.size
-            binding.progressQuiz.progress = currentIndex + 1
-        }
+        binding.tvQuestionProgress.text = "Câu ${currentIndex + 1}/${questions.size}"
+        binding.tvGamePoints.visibility = View.VISIBLE
+        binding.tvGamePoints.text = "Đã làm: ${answeredSelections.size}/${questions.size}"
+        binding.progressQuiz.max = questions.size
+        binding.progressQuiz.progress = currentIndex + 1
+
+        binding.btnPrevQuestion.isEnabled = currentIndex > 0
+        binding.btnNextQuestion.isEnabled = currentIndex < questions.size - 1
 
         val isMultiple = "MULTIPLE".equals(q.questionType, ignoreCase = true)
         binding.tvQuestionTypeBadge.text = if (isMultiple) "Chọn nhiều đáp án" else "Chọn 1 đáp án"
         binding.tvQuestionContent.text = q.content
 
-        displayedOrder = if (shuffleOptions) listOf(0, 1, 2, 3).shuffled() else listOf(0, 1, 2, 3)
+        displayedOrder = questionOptionOrders.getOrPut(q.id) {
+            if (shuffleOptions) listOf(0, 1, 2, 3).shuffled() else listOf(0, 1, 2, 3)
+        }
+
+        val savedAnswer = answeredSelections[q.id]
+        val alreadyAnswered = savedAnswer != null
+        isLockedForFeedback = alreadyAnswered
+        if (savedAnswer != null) {
+            selectedOriginalIndices.addAll(savedAnswer)
+        }
 
         val defaultStrokeColor = ContextCompat.getColor(this, R.color.border_light)
         val defaultTextColor = ContextCompat.getColor(this, R.color.text_primary)
+        val selectedBg = ContextCompat.getColor(this, R.color.primary_purple_soft)
+        val selectedStroke = ContextCompat.getColor(this, R.color.primary_purple)
         val defaultStrokeWidth = (1.5f * resources.displayMetrics.density).toInt()
+        val selectedStrokeWidth = (2.5f * resources.displayMetrics.density).toInt()
 
         for (pos in 0..3) {
-            optionTextViews[pos].text = optionTextFor(q, pos)
+            val origIdx = displayedOrder[pos]
+            val isSelected = selectedOriginalIndices.contains(origIdx)
+            optionTextViews[pos].text = optionTextFor(q, pos, prefix = if (isSelected && isMultiple) "✓ " else "")
             optionTextViews[pos].setTextColor(defaultTextColor)
-            optionCards[pos].setCardBackgroundColor(defaultCardColors[pos])
-            optionCards[pos].strokeColor = defaultStrokeColor
-            optionCards[pos].strokeWidth = defaultStrokeWidth
+            optionCards[pos].setCardBackgroundColor(if (isSelected) selectedBg else defaultCardColors[pos])
+            optionCards[pos].strokeColor = if (isSelected) selectedStroke else defaultStrokeColor
+            optionCards[pos].strokeWidth = if (isSelected) selectedStrokeWidth else defaultStrokeWidth
             optionCards[pos].alpha = 1f
         }
 
-        binding.btnActionBottom.backgroundTintList =
-            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary_purple))
-        binding.btnActionBottom.isEnabled = true
-        binding.btnActionBottom.text = "Xác nhận đáp án"
+        if (alreadyAnswered) {
+            questionTimer?.cancel()
+            binding.tvTimer.text = "Đã trả lời"
+            binding.btnActionBottom.visibility = View.GONE
+            binding.cardFeedback.visibility = View.VISIBLE
+            binding.cardFeedback.strokeColor = selectedStroke
+            binding.tvFeedbackTitle.setTextColor(selectedStroke)
+            binding.tvFeedbackTitle.text = "Đã ghi nhận đáp án (không thể sửa lại)"
+            binding.tvFeedbackExplanation.visibility = View.GONE
+        } else {
+            binding.btnActionBottom.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary_purple))
+            binding.btnActionBottom.isEnabled = true
+            binding.btnActionBottom.text = "Xác nhận đáp án"
+        binding.tvTimer.visibility = View.GONE
         binding.btnActionBottom.visibility = if (isMultiple) View.VISIBLE else View.GONE
+        }
 
-        startQuestionTimer(q.timeLimitSeconds.coerceAtLeast(5))
+        updateQuestionPalette()
+    }
+
+    private fun updateQuestionPalette() {
+        val container = binding.llQuestionPalette
+        container.removeAllViews()
+        val density = resources.displayMetrics.density
+        val sizePx = (36 * density).toInt()
+        val marginEndPx = (6 * density).toInt()
+        val purple = ContextCompat.getColor(this, R.color.primary_purple)
+        val purpleSoft = ContextCompat.getColor(this, R.color.primary_purple_soft)
+        val surfaceWhite = ContextCompat.getColor(this, R.color.surface_white)
+        val borderLight = ContextCompat.getColor(this, R.color.border_light)
+        val textPrimary = ContextCompat.getColor(this, R.color.text_primary)
+
+        questions.forEachIndexed { idx, qItem ->
+            val isCurrent = idx == currentIndex
+            val isAnswered = answeredSelections.containsKey(qItem.id)
+            val card = MaterialCardView(this).apply {
+                layoutParams = android.widget.LinearLayout.LayoutParams(sizePx, sizePx).apply {
+                    marginEnd = marginEndPx
+                }
+                radius = 10 * density
+                cardElevation = 0f
+                strokeWidth = ((if (isCurrent) 2f else 1f) * density).toInt()
+                strokeColor = when {
+                    isCurrent || isAnswered -> purple
+                    else -> borderLight
+                }
+                setCardBackgroundColor(
+                    when {
+                        isAnswered -> purple
+                        isCurrent -> purpleSoft
+                        else -> surfaceWhite
+                    }
+                )
+                setOnClickListener {
+                    if (currentIndex != idx) {
+                        autoAdvanceRunnable?.let { handler.removeCallbacks(it) }
+                        currentIndex = idx
+                        showQuestion(questions[idx])
+                    }
+                }
+            }
+            val tv = TextView(this).apply {
+                text = "${idx + 1}"
+                gravity = android.view.Gravity.CENTER
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(if (isAnswered) Color.WHITE else textPrimary)
+            }
+            card.addView(tv)
+            container.addView(card)
+        }
     }
 
     private fun startQuestionTimer(seconds: Int) {
@@ -253,6 +365,7 @@ class QuizPlayActivity : AppCompatActivity() {
             override fun onFinish() {
                 binding.tvTimer.text = "0s"
                 if (!isLockedForFeedback) {
+                    selectedOriginalIndices.clear()
                     submitCurrentQuestion(isTimeout = true)
                 }
             }
@@ -352,75 +465,16 @@ class QuizPlayActivity : AppCompatActivity() {
     }
 
     private fun applyInstantFeedback(q: QuestionDTO, fb: AnswerFeedbackDTO, isTimeout: Boolean) {
-        if (!fb.correct && !isRedemptionMode) {
-            wrongQuestions.add(q)
-        }
+        answeredSelections[q.id] = selectedOriginalIndices.toList()
+        updateQuestionPalette()
 
-        binding.tvGamePoints.text = "${fb.totalGamePoints} đ"
-        if (fb.currentStreak >= 2) {
-            binding.tvStreakBadge.visibility = View.VISIBLE
-            binding.tvStreakBadge.text = "🔥 x${fb.currentStreak}"
-        } else {
-            binding.tvStreakBadge.visibility = View.GONE
-        }
+        binding.tvGamePoints.visibility = View.VISIBLE
+        binding.tvGamePoints.text = "Đã làm: ${answeredSelections.size}/${questions.size}"
+        binding.tvStreakBadge.visibility = View.GONE
+        binding.cardFeedback.visibility = View.GONE
+        binding.btnActionBottom.visibility = View.GONE
 
-        triggerVibration(fb.correct)
-
-        val green = ContextCompat.getColor(this, R.color.status_success)
-        val red = ContextCompat.getColor(this, R.color.status_error)
-
-        if (showAnswers) {
-            for (pos in 0..3) {
-                val origIdx = displayedOrder[pos]
-                val isCorrectOpt = fb.correctIndices.contains(origIdx)
-                val isSelectedOpt = selectedOriginalIndices.contains(origIdx)
-                if (isCorrectOpt) {
-                    optionCards[pos].setCardBackgroundColor(green)
-                    optionCards[pos].strokeColor = green
-                    optionTextViews[pos].setTextColor(Color.WHITE)
-                    optionTextViews[pos].text = optionTextFor(q, pos, prefix = "✓ ")
-                } else if (isSelectedOpt) {
-                    optionCards[pos].setCardBackgroundColor(red)
-                    optionCards[pos].strokeColor = red
-                    optionTextViews[pos].setTextColor(Color.WHITE)
-                    optionTextViews[pos].text = optionTextFor(q, pos, prefix = "✕ ")
-                } else {
-                    optionCards[pos].alpha = 0.65f
-                }
-            }
-
-            binding.cardFeedback.visibility = View.VISIBLE
-            binding.cardFeedback.strokeColor = if (fb.correct) green else red
-            binding.tvFeedbackTitle.setTextColor(if (fb.correct) green else red)
-            binding.tvFeedbackTitle.text = when {
-                fb.correct && fb.currentStreak >= 2 -> "✓ Chính xác! +${fb.pointsEarned} đ (🔥 Streak x${fb.currentStreak})"
-                fb.correct -> "✓ Chính xác! +${fb.pointsEarned} đ"
-                isTimeout -> "⏱ Hết giờ! +0 đ"
-                else -> "✕ Chưa đúng! +0 đ"
-            }
-            if (!fb.explanation.isNullOrBlank()) {
-                binding.tvFeedbackExplanation.visibility = View.VISIBLE
-                binding.tvFeedbackExplanation.text = "Giải thích: ${fb.explanation}"
-            } else {
-                binding.tvFeedbackExplanation.visibility = View.GONE
-                binding.tvFeedbackExplanation.text = ""
-            }
-        } else {
-            binding.cardFeedback.visibility = View.VISIBLE
-            binding.cardFeedback.strokeColor = ContextCompat.getColor(this, R.color.primary_purple)
-            binding.tvFeedbackTitle.setTextColor(ContextCompat.getColor(this, R.color.primary_purple))
-            binding.tvFeedbackTitle.text = "Đã ghi nhận đáp án (+${fb.pointsEarned} đ)"
-            binding.tvFeedbackExplanation.visibility = View.GONE
-            binding.tvFeedbackExplanation.text = ""
-        }
-
-        binding.btnActionBottom.isEnabled = true
-        binding.btnActionBottom.text = "Câu tiếp theo"
-        binding.btnActionBottom.visibility = View.VISIBLE
-
-        val runnable = Runnable { moveNextOrFinish() }
-        autoAdvanceRunnable = runnable
-        handler.postDelayed(runnable, 2600)
+        moveNextOrFinish()
     }
 
     private fun cancelAutoAdvanceAndMoveNext() {
@@ -431,19 +485,10 @@ class QuizPlayActivity : AppCompatActivity() {
 
     private fun moveNextOrFinish() {
         if (roomClosedNotified || isFinishing || isDestroyed) return
-        if (isRedemptionMode) {
-            redemptionDone = true
-            isRedemptionMode = false
-            finalizeExam()
-            return
-        }
-
         if (currentIndex < questions.size - 1) {
             currentIndex++
             showQuestion(questions[currentIndex])
-        } else if (wrongQuestions.size >= 2 && !redemptionDone) {
-            offerRedemptionQuestion()
-        } else {
+        } else if (answeredSelections.size >= questions.size) {
             finalizeExam()
         }
     }

@@ -181,14 +181,29 @@ class TeacherDashboardActivity : AppCompatActivity() {
                 binding.btnDownloadTemplate.isEnabled = true
                 val body = response.body()
                 if (response.isSuccessful && body != null) {
-                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                    val file = File(dir, "NodeQuiz_Template.xlsx")
-                    file.writeBytes(body.bytes())
-                    ExcelFileHelper.showSavedFileDialog(
-                        this@TeacherDashboardActivity,
-                        "Đã tải file Excel mẫu (8 cột)",
-                        file
-                    )
+                    Thread {
+                        try {
+                            val bytes = body.bytes()
+                            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                            val file = File(dir, "NodeQuiz_Template.xlsx")
+                            file.writeBytes(bytes)
+                            runOnUiThread {
+                                if (!isDestroyed && !isFinishing) {
+                                    ExcelFileHelper.showSavedFileDialog(
+                                        this@TeacherDashboardActivity,
+                                        "Đã tải file Excel mẫu (8 cột)",
+                                        file
+                                    )
+                                }
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                if (!isDestroyed && !isFinishing) {
+                                    Toast.makeText(this@TeacherDashboardActivity, "Lỗi lưu file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    }.start()
                 } else {
                     Toast.makeText(this@TeacherDashboardActivity, RetrofitClient.parseError(response), Toast.LENGTH_LONG).show()
                 }
